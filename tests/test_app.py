@@ -194,6 +194,53 @@ def test_streamlit_app_single_stock_run_mocked():
         rolling = pd.DataFrame(res["factor_corr"]["rolling"])
         assert_csv_download(downloads, f"{symbol}_rolling_factor_correlations.csv", rolling.to_csv(index_label="date"))
 
+        copy_buttons = [b for b in at.button if b.key == "w_copy_run_summary"]
+        assert copy_buttons
+        copy_buttons[0].click().run(timeout=20)
+        assert not at.exception
+        assert any("Run summary copied" in s.value for s in at.success)
+
+
+def test_build_run_summary_text_handles_full_and_missing_metrics():
+    from views.single_stock import build_run_summary_text
+
+    full = build_run_summary_text(
+        ticker="RELIANCE.NS",
+        metrics={
+            "Total Return (%)": 24.5,
+            "CAGR (%)": 11.2,
+            "Sharpe Ratio": 1.35,
+            "Max Drawdown (%)": -8.4,
+            "Sortino Ratio": 1.8,
+            "Calmar Ratio": 1.33,
+            "Ann. Volatility (%)": 16.0,
+            "Tail Ratio": 1.2,
+            "Beta": 0.75,
+            "Alpha (ann.)": 4.5,
+            "Information Ratio": 0.65,
+            "Tracking Error (%)": 9.1,
+        },
+        run_context={
+            "period": "5y",
+            "ma_fast": 20,
+            "ma_slow": 50,
+            "execution_timing": "next_open",
+            "cost_bps": 15,
+        },
+        total_costs=1250.0,
+        initial_capital=100_000.0,
+    )
+    assert "RELIANCE.NS" in full
+    assert "+24.5%" in full
+    assert "Sharpe: 1.35" in full
+    assert "Beta: 0.75" in full
+    assert "Cost Drag: 1.25%" in full
+
+    minimal = build_run_summary_text(ticker="TCS.NS", metrics={}, run_context=None)
+    assert "TCS.NS" in minimal
+    assert "Total Return: N/A%" in minimal
+    assert "Sharpe: N/A" in minimal
+
 
 def test_streamlit_app_cross_sectional_run_mocked():
     app_path = Path(__file__).resolve().parent.parent / "app.py"

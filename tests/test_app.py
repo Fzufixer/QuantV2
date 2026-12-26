@@ -346,6 +346,27 @@ def test_market_news_mode_renders_with_mocked_yfinance():
         assert not at.error
         assert any("IT exporters gain" in m.value for m in at.markdown)
 
+        # Resetting when already at defaults causes no error
+        reset_btns = [b for b in at.button if b.key == "w_news_reset_filters"]
+        assert reset_btns
+        reset_btns[0].click().run(timeout=20)
+        assert not at.exception
+
+        # Apply filters, then reset in one click
+        at.sidebar.selectbox(key="w_news_recency").set_value("Last 24h")
+        at.sidebar.text_input(key="w_news_tickers").set_value("RELIANCE")
+        at.sidebar.text_input(key="w_news_keyword").set_value("cloud").run(timeout=20)
+        assert at.sidebar.text_input(key="w_news_keyword").value == "cloud"
+
+        reset_btns = [b for b in at.button if b.key == "w_news_reset_filters"]
+        reset_btns[0].click().run(timeout=20)
+        assert not at.exception
+        assert at.sidebar.selectbox(key="w_news_category").value == "India Equities & Indices"
+        assert at.sidebar.selectbox(key="w_news_recency").value == "All"
+        assert at.sidebar.text_input(key="w_news_tickers").value == ""
+        assert at.sidebar.text_input(key="w_news_keyword").value == ""
+        assert at.sidebar.slider(key="w_news_limit").value == 20
+
 
 def test_starter_presets_and_per_mode_state_persistence():
     app_path = Path(__file__).resolve().parent.parent / "app.py"

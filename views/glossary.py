@@ -396,23 +396,55 @@ def handle_finance_glossary_mode(
     st.markdown("###")
     if not filtered:
         st.info("No matching finance terms found. Try clearing your search filter or switching to All Topics.")
-        return
+    else:
+        for entry in filtered:
+            with st.container(border=True):
+                st.markdown(f"**{entry['term']}**  ")
+                st.caption(f"Topic: {entry['category']}")
+                st.write(entry["plain_meaning"])
+                st.markdown(
+                    f"- **Formula / Rule of Thumb:** {entry['formula_or_range']}\n"
+                    f"- **In QuantEngine v2:** {entry['in_quantengine']}\n"
+                    f"- **Example:** {entry['example']}"
+                )
 
-    for entry in filtered:
-        with st.container(border=True):
-            st.markdown(f"**{entry['term']}**  ")
-            st.caption(f"Topic: {entry['category']}")
-            st.write(entry["plain_meaning"])
-            st.markdown(
-                f"- **Formula / Rule of Thumb:** {entry['formula_or_range']}\n"
-                f"- **In QuantEngine v2:** {entry['in_quantengine']}\n"
-                f"- **Example:** {entry['example']}"
-            )
-
-    export_df = pd.DataFrame(filtered)
     st.download_button(
         "Download Glossary CSV",
-        data=export_df.to_csv(index=False).encode("utf-8"),
+        data=build_glossary_csv(),
         file_name="quantengine_finance_glossary.csv",
         mime="text/csv",
     )
+
+
+def build_glossary_csv(entries: List[Dict[str, str]] | None = None) -> bytes:
+    """Serialize glossary entries as UTF-8 CSV bytes with standard quoting and one row per term."""
+    source = GLOSSARY_ENTRIES if entries is None else entries
+    seen_terms: set[str] = set()
+    unique_rows: List[Dict[str, str]] = []
+    for entry in source:
+        term = entry.get("term", "")
+        if term in seen_terms:
+            continue
+        seen_terms.add(term)
+        unique_rows.append(
+            {
+                "term": term,
+                "category": entry.get("category", ""),
+                "plain_meaning": entry.get("plain_meaning", ""),
+                "formula_or_range": entry.get("formula_or_range", ""),
+                "in_quantengine": entry.get("in_quantengine", ""),
+                "example": entry.get("example", ""),
+            }
+        )
+    export_df = pd.DataFrame(
+        unique_rows,
+        columns=[
+            "term",
+            "category",
+            "plain_meaning",
+            "formula_or_range",
+            "in_quantengine",
+            "example",
+        ],
+    )
+    return export_df.to_csv(index=False).encode("utf-8")

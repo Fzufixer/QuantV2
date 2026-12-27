@@ -32,7 +32,13 @@ from quant_engine import (
     run_long_short_backtest,
     run_portfolio_backtest,
 )
-from views.helpers import FACTOR_TOOLTIPS, count_active_holdings, render_metric_card, short_window_warning
+from views.helpers import (
+    FACTOR_TOOLTIPS,
+    count_active_holdings,
+    empty_filter_guidance,
+    render_metric_card,
+    short_window_warning,
+)
 
 
 def handle_cross_sectional_mode(
@@ -115,7 +121,12 @@ def handle_cross_sectional_mode(
             )
 
         if rank_df.empty:
-            st.error("Could not compute rankings.")
+            active_filters = ["date range"]
+            if quality_filter:
+                active_filters.append("Quality Gate")
+            if regime_aware:
+                active_filters.append("regime-aware filter")
+            st.error(f"Could not compute rankings. {empty_filter_guidance(active_filters)}")
             return False
 
         with st.spinner("Constructing portfolio weights..."):
@@ -393,7 +404,13 @@ def _render_cross_sectional_results(
                     use_container_width=True,
                 )
         else:
-            st.info("No positive weights generated under current constraints.")
+            constraint_filters = ["date range"]
+            if ctx.get("quality_filter"):
+                constraint_filters.append("Quality Gate")
+            st.info(
+                "No positive weights generated under current constraints. "
+                f"{empty_filter_guidance(constraint_filters)}"
+            )
 
     with cs_tabs[1]:
         port_bt = res.get("port_bt")

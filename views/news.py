@@ -16,7 +16,7 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import render_metric_card
+from views.helpers import empty_filter_guidance, render_metric_card
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",
@@ -214,5 +214,17 @@ def handle_market_news_mode(
     with m3:
         st.markdown(render_metric_card("Latest Headline", latest_ts, "metric-neutral"), unsafe_allow_html=True)
 
+    active_news_filters: List[str] = []
+    if kw:
+        active_news_filters.append("keyword filter")
+    if custom_tickers:
+        active_news_filters.append("custom ticker filter")
+    if recency in ("Last 24h", "Last 7d"):
+        active_news_filters.append("recency window")
+
     st.markdown("###")
-    render_news_cards(articles, csv_filename="quantengine_market_news.csv")
+    render_news_cards(
+        articles,
+        empty_message=empty_filter_guidance(active_news_filters, item_label="articles"),
+        csv_filename="quantengine_market_news.csv",
+    )

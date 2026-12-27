@@ -3,7 +3,7 @@
 
 """Shared HTML/Markdown card rendering and validation helpers."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from html import escape
 
 # Minimum trading days (~1 trading month) required for stable risk/return ratios.
@@ -153,3 +153,24 @@ def count_active_holdings(weights: Mapping[str, float] | None) -> int:
     if not weights:
         return 0
     return sum(1 for weight in weights.values() if weight and weight > 0)
+
+
+def empty_filter_guidance(
+    active_filters: Sequence[str] | None = None,
+    *,
+    item_label: str = "stocks",
+) -> str:
+    """Return concise next steps when filters return no matching items."""
+    cleaned = [f.strip() for f in (active_filters or ()) if f and f.strip()]
+    if cleaned:
+        first = cleaned[0]
+        listed = ", ".join(cleaned)
+        return (
+            f"No {item_label} matched the current filters ({listed}). "
+            f"Try relaxing or clearing {first} first, or broadening the ticker universe and date range."
+        )
+    return (
+        f"No {item_label} matched the current filters. "
+        "Try relaxing or clearing one filter at a time, checking ticker symbols, "
+        "or broadening the date range."
+    )

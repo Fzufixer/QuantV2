@@ -35,6 +35,25 @@ from quant_engine import (
 from views.helpers import FACTOR_TOOLTIPS, count_active_holdings, render_metric_card, short_window_warning
 
 
+def get_universe_sector_options(rank_df: pd.DataFrame) -> list[str]:
+    """Build sorted sector filter options from universe table rows, including 'All Sectors'."""
+    if rank_df.empty or "sector" not in rank_df.columns:
+        return ["All Sectors"]
+    sectors = {
+        str(val).strip() or "Other"
+        for val in rank_df["sector"].fillna("Other").tolist()
+    }
+    return ["All Sectors"] + sorted(sectors)
+
+
+def filter_universe_by_sector(rank_df: pd.DataFrame, selected_sector: str) -> pd.DataFrame:
+    """Return universe rows matching selected_sector, or all rows when 'All Sectors' is chosen."""
+    if not selected_sector or selected_sector == "All Sectors" or "sector" not in rank_df.columns:
+        return rank_df
+    normalized = rank_df["sector"].fillna("Other").astype(str).str.strip().replace("", "Other")
+    return rank_df[normalized == selected_sector].copy()
+
+
 def handle_cross_sectional_mode(
     p: dict,
     run_btn: bool,
@@ -279,13 +298,21 @@ def _render_cross_sectional_results(
             by your chosen method.
         </div>""", unsafe_allow_html=True)
 
-        display_df = rank_df[[
-            "rank", "name", "price", "signal_strength", "signal",
+        sector_options = get_universe_sector_options(rank_df)
+        chosen_sector = st.selectbox(
+            "Filter by Sector",
+            options=sector_options,
+            key="w_universe_sector_filter",
+        )
+        filtered_rank_df = filter_universe_by_sector(rank_df, chosen_sector)
+
+        display_df = filtered_rank_df[[
+            "rank", "name", "sector", "price", "signal_strength", "signal",
             "RSI", "volatility", "regime", "vol_regime", "ma_spread",
             "rolling_sharpe", "return_20d",
         ]].copy()
         display_df.columns = [
-            "Rank", "Name", "Price (₹)", "Signal Score", "Signal",
+            "Rank", "Name", "Sector", "Price (₹)", "Signal Score", "Signal",
             "RSI", "Vol (%)", "Trend Regime", "Vol Regime", "MA Spread (%)",
             "Rolling Sharpe", "20d Return (%)",
         ]

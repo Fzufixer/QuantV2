@@ -1,0 +1,54 @@
+# Version control & CI
+.git
+.gitignore
+.github
+
+# Virtual environments
+.venv
+venv
+env
+ENV
+
+# Python caches & build artifacts
+**/__pycache__
+*.py[cod]
+*$py.class
+*.egg-info
+.eggs
+build
+dist
+
+# Test, lint, and coverage artifacts
+.pytest_cache
+.ruff_cache
+.coverage
+coverage.xml
+htmlcov
+
+# Secrets & local environment
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Development, docs, and non-runtime files
+tests
+docs
+examples
+scripts
+assets
+.devcontainer
+.vscode
+.idea
+requirements-dev.txt
+pyproject.toml
+CITATION.cff
+*.md
+Dockerfile
+.dockerignore
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo

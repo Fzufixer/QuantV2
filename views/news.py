@@ -16,7 +16,7 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import render_metric_card
+from views.helpers import render_metric_card, safe_filename
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",
@@ -97,7 +97,7 @@ def render_news_cards(
     st.download_button(
         "Download News Feed CSV",
         data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=csv_filename,
+        file_name=safe_filename(csv_filename, default="quantengine_market_news.csv"),
         mime="text/csv",
     )
 

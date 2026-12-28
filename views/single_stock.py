@@ -47,7 +47,7 @@ from quant_engine import (
     run_backtest,
     run_walk_forward,
 )
-from views.helpers import FACTOR_TOOLTIPS, render_metric_card, short_window_warning
+from views.helpers import FACTOR_TOOLTIPS, render_metric_card, safe_filename, short_window_warning
 from views.news import render_news_cards
 
 
@@ -451,7 +451,10 @@ def _render_single_stock_results(
             st.download_button(
                 "Download Top Drawdowns CSV",
                 data=dd_episodes.to_csv(index=False).encode("utf-8"),
-                file_name=f"{ticker.removesuffix('.NS')}_top_drawdowns.csv",
+                file_name=safe_filename(
+                    f"{ticker.removesuffix('.NS')}_top_drawdowns.csv",
+                    default="top_drawdowns.csv",
+                ),
                 mime="text/csv",
             )
         eq_export_df = pd.DataFrame({
@@ -465,7 +468,10 @@ def _render_single_stock_results(
         st.download_button(
             "Download Equity & Signals CSV",
             data=eq_export_df.to_csv().encode("utf-8"),
-            file_name=f"{ticker.replace('.NS', '')}_equity_signals.csv",
+            file_name=safe_filename(
+                f"{ticker.replace('.NS', '')}_equity_signals.csv",
+                default="equity_signals.csv",
+            ),
             mime="text/csv",
         )
 
@@ -566,7 +572,10 @@ def _render_single_stock_results(
                 st.download_button(
                     "Download Rolling Factor Correlations CSV",
                     data=rolling.to_csv(index_label="date").encode("utf-8"),
-                    file_name=f"{ticker.removesuffix('.NS')}_rolling_factor_correlations.csv",
+                    file_name=safe_filename(
+                        f"{ticker.removesuffix('.NS')}_rolling_factor_correlations.csv",
+                        default="rolling_factor_correlations.csv",
+                    ),
                     mime="text/csv",
                 )
 
@@ -637,7 +646,10 @@ def _render_single_stock_results(
             st.download_button(
                 "Download Cost Sensitivity CSV",
                 data=cost_sensitivity.to_csv(index=False).encode("utf-8"),
-                file_name=f"{ticker.replace('.NS', '')}_cost_sensitivity.csv",
+                file_name=safe_filename(
+                    f"{ticker.replace('.NS', '')}_cost_sensitivity.csv",
+                    default="cost_sensitivity.csv",
+                ),
                 mime="text/csv",
             )
 
@@ -796,14 +808,20 @@ def _render_single_stock_results(
                 st.download_button(
                     "Download Trade Log CSV",
                     data=trade_df.to_csv(index=False).encode("utf-8"),
-                    file_name=f"{ticker.replace('.NS', '')}_trades.csv",
+                    file_name=safe_filename(
+                        f"{ticker.replace('.NS', '')}_trades.csv",
+                        default="trades.csv",
+                    ),
                     mime="text/csv",
                 )
             with dl2:
                 st.download_button(
                     "Download Trade Log JSON",
                     data=trade_df.to_json(orient="records", indent=2).encode("utf-8"),
-                    file_name=f"{ticker.replace('.NS', '')}_trades.json",
+                    file_name=safe_filename(
+                        f"{ticker.replace('.NS', '')}_trades.json",
+                        default="trades.json",
+                    ),
                     mime="application/json",
                 )
         else:

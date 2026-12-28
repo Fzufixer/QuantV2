@@ -40,6 +40,7 @@ from views import (
     handle_finance_glossary_mode,
     handle_market_news_mode,
     handle_single_stock_mode,
+    safe_filename,
 )
 from views.glossary import GLOSSARY_CATEGORIES
 
@@ -1023,7 +1024,7 @@ def main():
                 st.download_button(
                     "Export Preset JSON",
                     data=json.dumps(preset_payload, indent=2).encode("utf-8"),
-                    file_name="quantengine_preset.json",
+                    file_name=safe_filename("quantengine_preset.json"),
                     mime="application/json",
                     use_container_width=True,
                 )

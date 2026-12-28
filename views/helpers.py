@@ -3,6 +3,8 @@
 
 """Shared HTML/Markdown card rendering and validation helpers."""
 
+import re
+import unicodedata
 from collections.abc import Mapping
 from html import escape
 
@@ -153,3 +155,129 @@ def count_active_holdings(weights: Mapping[str, float] | None) -> int:
     if not weights:
         return 0
     return sum(1 for weight in weights.values() if weight and weight > 0)
+
+
+_SAFE_FILENAME_CHAR_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_WINDOWS_RESERVED_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{i}" for i in range(10)),
+        *(f"LPT{i}" for i in range(10)),
+    }
+)
+
+
+def _strip_control_chars(value: str) -> str:
+    return "".join(
+        ch
+        for ch in value
+        if ord(ch) >= 0x20 and ord(ch) != 0x7F and not unicodedata.category(ch).startswith("C")
+    )
+
+
+def _normalize_raw_filename(value: str, *, keep_ext_dot: bool = False) -> str:
+    cleaned = _strip_control_chars(value)
+    decomposed = unicodedata.normalize("NFKD", cleaned)
+    ascii_folded = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
+    ascii_folded = ascii_folded.replace("/", "_").replace("\\", "_")
+    sanitized = _SAFE_FILENAME_CHAR_RE.sub("_", ascii_folded)
+    sanitized = re.sub(r"\.{2,}", ".", sanitized)
+    sanitized = re.sub(r"_{2,}", "_", sanitized)
+    if keep_ext_dot:
+        return sanitized.strip(" ")
+    return sanitized.strip("._- ")
+
+
+def _split_filename_extension(
+    cleaned: str,
+    max_length: int,
+    *,
+    allow_empty_stem: bool = False,
+) -> tuple[str, str]:
+    parts = cleaned.split(".")
+    if len(parts) <= 1:
+        return cleaned, ""
+
+    ext_parts: list[str] = []
+    last = parts[-1]
+    if re.fullmatch(r"[A-Za-z0-9]{1,16}", last):
+        ext_parts.append(last)
+        if (
+            len(parts) > 2
+            and len(last) <= 4
+            and re.fullmatch(r"[A-Za-z0-9]{1,4}", parts[-2])
+        ):
+            ext_parts.insert(0, parts[-2])
+
+    if not ext_parts:
+        return cleaned, ""
+
+    stem = ".".join(parts[: len(parts) - len(ext_parts)]).rstrip("._- ")
+    ext = "." + ".".join(ext_parts)
+    if (not stem and not allow_empty_stem) or len(ext) >= max_length:
+        return cleaned, ""
+    return stem, ext
+
+
+def _neutralize_reserved(stem: str) -> str:
+    head = stem.split(".", 1)[0].upper()
+    if head in _WINDOWS_RESERVED_NAMES:
+        return f"file_{stem}"
+    return stem
+
+
+def safe_filename(
+    name: str | None,
+    *,
+    default: str = "export",
+    max_length: int = 120,
+) -> str:
+    """Return a cross-platform safe export filename while keeping normal names readable."""
+    if max_length < 1:
+        raise ValueError("max_length must be positive")
+
+    raw_text = name if isinstance(name, str) else ""
+    fallback = _normalize_raw_filename(default if isinstance(default, str) else "") or "export"
+
+    # Preserve extension when a non-empty stem was stripped down (e.g. non-Latin Unicode + .csv).
+    raw_stripped = _strip_control_chars(raw_text).strip()
+    if raw_stripped and not raw_stripped.startswith("."):
+        preliminary = _normalize_raw_filename(raw_stripped, keep_ext_dot=True)
+        pre_stem, pre_ext = _split_filename_extension(
+            preliminary,
+            max_length,
+            allow_empty_stem=True,
+        )
+        if pre_ext and not pre_stem:
+            fallback_stem, _ = _split_filename_extension(fallback, max_length)
+            cleaned = f"{(fallback_stem or fallback)}{pre_ext}"
+        else:
+            cleaned = _normalize_raw_filename(raw_text)
+    else:
+        cleaned = _normalize_raw_filename(raw_text)
+
+    if not cleaned:
+        cleaned = fallback
+
+    stem, ext = _split_filename_extension(cleaned, max_length)
+    stem = _neutralize_reserved(stem)
+
+    if ext:
+        stem_budget = max(1, max_length - len(ext))
+        truncated_stem = stem[:stem_budget].rstrip("._- ")
+        if not truncated_stem:
+            truncated_stem = "file"[:stem_budget]
+        truncated_stem = _neutralize_reserved(truncated_stem)
+        if len(truncated_stem) > stem_budget:
+            truncated_stem = truncated_stem[:stem_budget].rstrip("._- ") or "f"
+        candidate = f"{truncated_stem}{ext}"
+    else:
+        candidate = stem[:max_length].rstrip("._- ") or "export"[:max_length]
+
+    candidate = re.sub(r"\.{2,}", ".", candidate).lstrip("._-")
+    if not candidate:
+        return "export"[:max_length]
+    return candidate

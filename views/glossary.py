@@ -8,7 +8,7 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from views.helpers import render_metric_card
+from views.helpers import render_metric_card, safe_filename
 
 GLOSSARY_CATEGORIES: List[str] = [
     "All Topics",
@@ -413,6 +413,6 @@ def handle_finance_glossary_mode(
     st.download_button(
         "Download Glossary CSV",
         data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name="quantengine_finance_glossary.csv",
+        file_name=safe_filename("quantengine_finance_glossary.csv"),
         mime="text/csv",
     )

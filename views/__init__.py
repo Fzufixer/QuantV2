@@ -12,6 +12,7 @@ from .helpers import (
     get_print_friendly_css,
     render_accessible_image,
     render_metric_card,
+    safe_filename,
 )
 from .news import handle_market_news_mode, render_news_cards
 from .single_stock import handle_single_stock_mode
@@ -28,4 +29,5 @@ __all__ = [
     "render_accessible_image",
     "render_metric_card",
     "render_news_cards",
+    "safe_filename",
 ]

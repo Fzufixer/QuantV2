@@ -170,8 +170,9 @@ Pre-configured 20-stock NSE large-cap universe covering Energy, IT, Financials, 
 ## Deployment, Releases, and Packaging
 
 1. Streamlit Cloud Deployment: QuantEngine v2 runs as an interactive Streamlit application deployed at [quantv2.streamlit.app](https://quantv2.streamlit.app/).
-2. GitHub Releases: Releases are tagged on GitHub for stable version history.
-3. Application Workflow: As an application dashboard rather than a library, running via Streamlit Cloud or local virtual environment is the primary execution path.
+2. Server Defaults and Reverse Proxy: See [docs/deployment.md](docs/deployment.md) for the pinned `.streamlit/config.toml` defaults, secrets handling, and self-hosted reverse-proxy requirements (TLS, WebSocket upgrades, security headers, and embedding controls). Because `server.headless = true` is pinned, local `streamlit run app.py` runs do not auto-open a browser tab; open http://localhost:8501 or pass `--server.headless=false`.
+3. GitHub Releases: Releases are tagged on GitHub for stable version history.
+4. Application Workflow: As an application dashboard rather than a library, running via Streamlit Cloud or local virtual environment is the primary execution path.
 
 ## Project Structure
 

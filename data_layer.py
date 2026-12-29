@@ -6,11 +6,12 @@
 import logging
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
-from urllib.parse import urlparse
 
 import pandas as pd
 import streamlit as st
 import yfinance as yf
+
+from url_safety import safe_external_url
 
 logger = logging.getLogger(__name__)
 
@@ -152,12 +153,7 @@ def fetch_multi(
 
 
 def _safe_http_url(url: object) -> str:
-    if not isinstance(url, str):
-        return ""
-    parsed = urlparse(url.strip())
-    if parsed.scheme in ("http", "https") and parsed.netloc:
-        return url.strip()
-    return ""
+    return safe_external_url(url)
 
 
 def _parse_publish_time(raw_content: dict, raw_item: dict) -> tuple[float, str]:

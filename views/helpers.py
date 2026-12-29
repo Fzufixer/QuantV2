@@ -8,6 +8,8 @@ import unicodedata
 from collections.abc import Mapping
 from html import escape
 
+from url_safety import safe_external_url
+
 # Minimum trading days (~1 trading month) required for stable risk/return ratios.
 MIN_TRADING_DAYS_WARNING = 20
 
@@ -113,6 +115,30 @@ def get_print_friendly_css(enabled: bool) -> str:
     """
 
 
+def _has_url_scheme(value: str) -> bool:
+    """Return True if ':' appears before any path, query, or fragment delimiter."""
+    for ch in value:
+        if ch == ":":
+            return True
+        if ch in "/?#":
+            return False
+    return False
+
+
+def _validate_image_src(src: object) -> str:
+    """Allow safe local relative paths or validated HTTPS URLs for image src attributes."""
+    if not isinstance(src, str):
+        return ""
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in src):
+        return ""
+    stripped = src.strip()
+    if not stripped or "\\" in stripped or any(ch.isspace() for ch in stripped):
+        return ""
+    if stripped.startswith("//") or _has_url_scheme(stripped):
+        return safe_external_url(src)
+    return stripped
+
+
 def render_accessible_image(
     src: str,
     alt: str = "",
@@ -121,13 +147,18 @@ def render_accessible_image(
     width: str | None = None,
 ) -> str:
     """Render an HTML image tag with explicit alt text or decorative aria-hidden attributes."""
-    safe_src = escape(src, quote=True)
+    cleaned_alt = alt.strip()
+    if not decorative and not cleaned_alt:
+        raise ValueError("Informative images must provide non-empty alt text.")
+
+    validated_src = _validate_image_src(src)
+    if not validated_src:
+        return "" if decorative else f"<span>{escape(cleaned_alt)}</span>"
+
+    safe_src = escape(validated_src, quote=True)
     width_attr = f' width="{escape(width, quote=True)}"' if width else ""
     if decorative:
         return f'<img src="{safe_src}" alt="" aria-hidden="true"{width_attr}>'
-    cleaned_alt = alt.strip()
-    if not cleaned_alt:
-        raise ValueError("Informative images must provide non-empty alt text.")
     return f'<img src="{safe_src}" alt="{escape(cleaned_alt, quote=True)}"{width_attr}>'
 
 

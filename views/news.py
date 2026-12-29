@@ -5,6 +5,7 @@
 
 import re
 from datetime import datetime, timezone
+from html import escape
 from typing import List, Optional
 
 import pandas as pd
@@ -16,7 +17,7 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import render_metric_card, safe_filename
+from views.helpers import render_metric_card, safe_external_url, safe_filename
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",
@@ -76,9 +77,20 @@ def render_news_cards(
                 if summary:
                     st.write(summary)
             with link_col:
-                url = item.get("link", "")
-                if url:
-                    st.link_button("Read", url, use_container_width=True)
+                raw_link = item.get("link", "")
+                safe_url = safe_external_url(raw_link)
+                if safe_url:
+                    safe_href = escape(safe_url, quote=True)
+                    st.markdown(
+                        f'<a href="{safe_href}" target="_blank" rel="noopener noreferrer" '
+                        'style="display:block; text-align:center; padding:0.45rem 0.75rem; '
+                        'border:1px solid #5b7fff; border-radius:0.5rem; color:#e8e8ef; '
+                        'background:rgba(91,127,255,0.12); text-decoration:none; '
+                        'font-size:0.9rem; font-weight:500;">Read</a>',
+                        unsafe_allow_html=True,
+                    )
+                elif raw_link:
+                    st.caption("Link unavailable")
 
     export_rows = [
         {
@@ -88,7 +100,7 @@ def render_news_cards(
             "publisher": a.get("publisher", ""),
             "published_at": a.get("published_at", ""),
             "source_ticker": a.get("source_ticker", ""),
-            "link": a.get("link", ""),
+            "link": safe_external_url(a.get("link", "")),
             "summary": a.get("summary", ""),
         }
         for a in articles

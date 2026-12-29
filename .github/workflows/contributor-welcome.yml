@@ -19,7 +19,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Comment when this is a first contribution
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const item = context.payload.issue || context.payload.pull_request;

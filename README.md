@@ -174,6 +174,24 @@ Pre-configured 20-stock NSE large-cap universe covering Energy, IT, Financials, 
 3. GitHub Releases: Releases are tagged on GitHub for stable version history.
 4. Application Workflow: As an application dashboard rather than a library, running via Streamlit Cloud or local virtual environment is the primary execution path.
 
+### Docker
+
+Build and run QuantEngine v2 in a container (runs as non-root UID `1000` on port `8501`):
+
+```bash
+docker build -t quantv2 .
+docker run --rm -p 8501:8501 quantv2
+```
+
+Open http://localhost:8501 once the container starts. The image includes a health check against `/_stcore/health`.
+
+Platform port settings:
+
+- **Hugging Face Spaces:** Choose the Docker SDK and set `app_port: 8501` in the Space `README.md` YAML frontmatter.
+- **Render:** Create a Docker Web Service and set `PORT=8501` (or configure the service port to `8501`).
+- **Fly.io:** Set `internal_port = 8501` under `[http_service]` in `fly.toml`.
+- **Google Cloud Run:** Deploy with `--port 8501`.
+
 ## Project Structure
 
 ```text

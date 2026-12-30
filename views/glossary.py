@@ -10,7 +10,7 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from views.helpers import render_metric_card
+from views.helpers import render_metric_card, safe_filename
 
 GLOSSARY_CATEGORIES: List[str] = [
     "All Topics",

@@ -15,10 +15,10 @@ CHART_LAYOUT = dict(
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(10,10,15,0.6)",
     font=dict(family="Outfit, sans-serif", color="#a0a0b8"),
-    margin=dict(l=40, r=20, t=40, b=30),
+    margin=dict(l=40, r=20, t=64, b=56),
     xaxis=dict(gridcolor="#1e1e30", zerolinecolor="#1e1e30"),
     yaxis=dict(gridcolor="#1e1e30", zerolinecolor="#1e1e30"),
-    legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(size=11)),
+    legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(size=11), orientation="h", x=0, y=-0.08, yanchor="top"),
     hovermode="x unified",
 )
 

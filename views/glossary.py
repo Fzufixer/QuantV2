@@ -10,7 +10,7 @@ from typing import Dict, List
 import pandas as pd
 import streamlit as st
 
-from views.helpers import render_metric_card, safe_filename
+from views.helpers import render_metric_card
 
 GLOSSARY_CATEGORIES: List[str] = [
     "All Topics",
@@ -434,8 +434,8 @@ def handle_finance_glossary_mode(
                     unsafe_allow_html=True,
             )
 
-   
-  
+
+
 
 def build_glossary_csv(entries: List[Dict[str, str]] | None = None) -> bytes:
     """Serialize glossary entries as UTF-8 CSV bytes with standard quoting and one row per term."""

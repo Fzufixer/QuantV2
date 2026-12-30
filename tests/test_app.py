@@ -239,6 +239,7 @@ def test_build_run_summary_text_handles_full_and_missing_metrics():
     minimal = build_run_summary_text(ticker="TCS.NS", metrics={}, run_context=None)
     assert "TCS.NS" in minimal
     assert "Total Return: N/A%" in minimal
+    assert "Sharpe: N/A" in minimal
 
 
 def test_build_copy_summary_script_escapes_html_breakout():
@@ -246,10 +247,9 @@ def test_build_copy_summary_script_escapes_html_breakout():
 
     script = build_copy_summary_script('</script><b>&"x"</b>')
     assert "</script><b>" not in script
-    assert "\\u003c/script\\u003e" in script
-    assert "\\u0026" in script
+    assert chr(92) + "u003c/script" + chr(92) + "u003e" in script
+    assert chr(92) + "u0026" in script
     assert script.count("</script>") == 1
-    assert "Sharpe: N/A" in minimal
 
 
 def test_streamlit_app_cross_sectional_run_mocked():

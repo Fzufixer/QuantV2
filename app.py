@@ -52,7 +52,7 @@ st.set_page_config(
     page_title="QuantEngine v2",
     page_icon="Q",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 st.markdown("""
@@ -75,7 +75,7 @@ st.markdown("""
 
         .stApp { font-family: 'Outfit', sans-serif; }
         /* Decluttered layout: tighter rhythm, sticky primary action, calmer chrome */
-        .block-container { padding-top: 2.25rem; padding-bottom: 2rem; max-width: 1560px; }
+        .block-container { padding-top: 3.75rem; padding-bottom: 2rem; max-width: 1560px; }
         [data-testid="stVerticalBlock"] { gap: 0.75rem; }
         [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.6rem; }
         [data-testid="stSidebar"] .main-header { font-size: 1.45rem; white-space: nowrap; }
@@ -113,7 +113,7 @@ st.markdown("""
         color: #6b6b80;
         letter-spacing: 1.4px;
         text-transform: uppercase;
-        margin-top: -8px;
+        margin-top: 4px;
     }
 
     .metric-card {

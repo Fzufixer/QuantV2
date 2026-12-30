@@ -56,7 +56,7 @@ st.set_page_config(
 )
 
 st.markdown("""
-<style>
+<style> /* Audit fix: keep 2-3 digit MA values fully visible in narrow sidebar columns */ [data-testid="stNumberInput"] input { min-width: 3.5rem !important; padding-right: 0.25rem !important; } [data-testid="stNumberInput"] button { min-width: 1.25rem !important; padding: 0 !important; } [data-testid="stMetricLabel"] { opacity: 0.92 !important; }
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 
     :root {

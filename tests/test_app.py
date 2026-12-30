@@ -239,6 +239,16 @@ def test_build_run_summary_text_handles_full_and_missing_metrics():
     minimal = build_run_summary_text(ticker="TCS.NS", metrics={}, run_context=None)
     assert "TCS.NS" in minimal
     assert "Total Return: N/A%" in minimal
+
+
+def test_build_copy_summary_script_escapes_html_breakout():
+    from views.single_stock import build_copy_summary_script
+
+    script = build_copy_summary_script('</script><b>&"x"</b>')
+    assert "</script><b>" not in script
+    assert "\\u003c/script\\u003e" in script
+    assert "\\u0026" in script
+    assert script.count("</script>") == 1
     assert "Sharpe: N/A" in minimal
 
 

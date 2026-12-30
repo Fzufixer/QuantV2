@@ -242,6 +242,16 @@ def test_build_run_summary_text_handles_full_and_missing_metrics():
     assert "Sharpe: N/A" in minimal
 
 
+def test_build_copy_summary_script_escapes_html_breakout():
+    from views.single_stock import build_copy_summary_script
+
+    script = build_copy_summary_script('</script><b>&"x"</b>')
+    assert "</script><b>" not in script
+    assert chr(92) + "u003c/script" + chr(92) + "u003e" in script
+    assert chr(92) + "u0026" in script
+    assert script.count("</script>") == 1
+
+
 def test_streamlit_app_cross_sectional_run_mocked():
     app_path = Path(__file__).resolve().parent.parent / "app.py"
     cache = {}

@@ -55,6 +55,20 @@ from views.helpers import FACTOR_TOOLTIPS, render_metric_card, safe_filename, sh
 from views.news import render_news_cards
 
 
+def build_copy_summary_script(summary_text: str) -> str:
+    """Build a clipboard script with the summary safely escaped for HTML."""
+    payload = (
+        json.dumps(summary_text)
+        .replace("<", chr(92) + "u003c")
+        .replace(">", chr(92) + "u003e")
+        .replace("&", chr(92) + "u0026")
+    )
+    return (
+        "<script>if (navigator.clipboard) { navigator.clipboard"
+        f".writeText({payload}).catch(() => {{}}); }}</script>"
+    )
+
+
 def build_run_summary_text(
     ticker: str,
     metrics: dict | None,
@@ -445,11 +459,7 @@ def _render_single_stock_results(
                 total_costs=bt.get("total_costs"),
                 initial_capital=config.initial_capital,
             )
-            payload = json.dumps(summary_text)
-            components.html(
-                f"<script>if (navigator.clipboard) {{ navigator.clipboard.writeText({payload}).catch(() => {{}}); }}</script>",
-                height=0,
-            )
+            components.html(build_copy_summary_script(summary_text), height=0)
             st.success("Run summary copied to clipboard.")
 
     baseline = st.session_state.get("baseline_v2")

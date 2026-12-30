@@ -58,9 +58,9 @@ def build_copy_summary_script(summary_text: str) -> str:
     """Build a clipboard script with the summary safely escaped for HTML."""
     payload = (
         json.dumps(summary_text)
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-        .replace("&", "\\u0026")
+        .replace("<", chr(92) + "u003c")
+        .replace(">", chr(92) + "u003e")
+        .replace("&", chr(92) + "u0026")
     )
     return (
         "<script>if (navigator.clipboard) { navigator.clipboard"

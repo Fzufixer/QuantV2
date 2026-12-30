@@ -409,30 +409,30 @@ def handle_finance_glossary_mode(
     if not filtered:
         st.info("No matching finance terms found. Try clearing your search filter or switching to All Topics.")
     else:
-    
+
         st.download_button(
             "Download Glossary CSV",
             data=build_glossary_csv(),
             file_name="quantengine_finance_glossary.csv",
               mime="text/csv",
-            )
-            for entry in filtered:
-                with st.container(border=True):
-                    st.markdown(
-                        f"**{highlight_glossary_match(entry['term'], inline_query)}**  ",
-                        unsafe_allow_html=True,
-                    )
-                    st.caption(f"Topic: {entry['category']}")
-                    st.markdown(
-                        highlight_glossary_match(entry["plain_meaning"], inline_query),
-                        unsafe_allow_html=True,
-                    )
-                    st.markdown(
-                        f"- **Formula / Rule of Thumb:** {highlight_glossary_match(entry['formula_or_range'], inline_query)}\n"
-                        f"- **In QuantEngine v2:** {highlight_glossary_match(entry['in_quantengine'], inline_query)}\n"
-                        f"- **Example:** {highlight_glossary_match(entry['example'], inline_query)}",
-                        unsafe_allow_html=True,
+        )
+        for entry in filtered:
+            with st.container(border=True):
+                st.markdown(
+                    f"**{highlight_glossary_match(entry['term'], inline_query)}**  ",
+                    unsafe_allow_html=True,
                 )
+                st.caption(f"Topic: {entry['category']}")
+                st.markdown(
+                    highlight_glossary_match(entry["plain_meaning"], inline_query),
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    f"- **Formula / Rule of Thumb:** {highlight_glossary_match(entry['formula_or_range'], inline_query)}\n"
+                    f"- **In QuantEngine v2:** {highlight_glossary_match(entry['in_quantengine'], inline_query)}\n"
+                    f"- **Example:** {highlight_glossary_match(entry['example'], inline_query)}",
+                    unsafe_allow_html=True,
+            )
 
    
   

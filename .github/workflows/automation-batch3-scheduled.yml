@@ -63,7 +63,7 @@ jobs:
           python scripts/benchmark_backtest.py | tee reports/benchmark.txt
           echo "commit ${{ github.sha }}" >> reports/benchmark.txt
           cat reports/benchmark.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: benchmark-history-${{ github.run_number }}
           path: reports/benchmark.txt
@@ -124,7 +124,7 @@ jobs:
         run: |
           mkdir -p reports
           python examples/quickstart.py | tee reports/quickstart.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: example-output-${{ github.run_number }}
           path: reports/quickstart.txt
@@ -204,7 +204,7 @@ jobs:
           python -m pytest -q --cov=. --cov-report=json:coverage.json || true
           python scripts/automation3.py coverage coverage.json | tee coverage-trend.txt
           cat coverage-trend.txt >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-trend-${{ github.run_number }}
           path: |

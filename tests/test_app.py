@@ -778,4 +778,11 @@ def test_single_stock_run_shows_clear_error_on_empty_price_history():
         assert any("Could not fetch data" in err.value for err in at.error)
 
 
+def test_ui_declutter_layout_markers():
+    source = (Path(__file__).resolve().parent.parent / "app.py").read_text(encoding="utf-8")
+    assert 'st.markdown("###")' not in source
+    assert 'with st.expander("Templates & Data", expanded=False):' in source
+    assert "with st.expander(\"What's New in v2\", expanded=False):" in source
+    assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
+    assert ".block-container { padding-top: 2.25rem;" in source
 

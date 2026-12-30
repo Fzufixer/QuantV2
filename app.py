@@ -73,11 +73,32 @@ st.markdown("""
         --border: #1e1e30;
     }
 
-    .stApp { font-family: 'Outfit', sans-serif; }
+        .stApp { font-family: 'Outfit', sans-serif; }
+        /* Decluttered layout: tighter rhythm, sticky primary action, calmer chrome */
+        .block-container { padding-top: 2.25rem; padding-bottom: 2rem; max-width: 1560px; }
+        [data-testid="stVerticalBlock"] { gap: 0.75rem; }
+        [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.6rem; }
+        [data-testid="stSidebar"] .main-header { font-size: 1.45rem; white-space: nowrap; }
+        [data-testid="stSidebar"] .sub-header { font-size: 0.62rem; letter-spacing: 1.1px; margin-top: 2px; }
+        hr { margin: 0.75rem 0; }
+        [data-testid="stSidebar"] hr { margin: 0.5rem 0; }
+        .stButton > button, .stDownloadButton > button { border-radius: 8px; }
+        [data-testid="stExpander"] details { border-radius: 10px; }
+        [data-testid="stSidebar"] .stButton:has(button[kind="primary"]) { position: sticky; bottom: 0.75rem; z-index: 5; }
+        [data-testid="stSidebar"] button[kind="primary"] { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+        button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+        @media (max-width: 768px) {
+            .block-container { padding: 1.25rem 1rem 1.5rem; }
+            .main-header { font-size: 1.35rem; }
+            .metric-card { padding: 12px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+    }
 
     .main-header {
         font-family: 'Outfit', sans-serif;
-        font-size: 2.2rem;
+        font-size: 1.65rem; line-height: 1.15;
         font-weight: 700;
         letter-spacing: -0.5px;
         margin-bottom: 0;
@@ -90,7 +111,7 @@ st.markdown("""
         font-family: 'JetBrains Mono', monospace;
         font-size: 0.8rem;
         color: #6b6b80;
-        letter-spacing: 2px;
+        letter-spacing: 1.4px;
         text-transform: uppercase;
         margin-top: -8px;
     }
@@ -99,7 +120,7 @@ st.markdown("""
         background: linear-gradient(145deg, #12121a, #1a1a28);
         border: 1px solid #1e1e30;
         border-radius: 12px;
-        padding: 20px 24px;
+        padding: 14px 16px;
         margin: 6px 0;
     }
 
@@ -114,7 +135,7 @@ st.markdown("""
 
     .metric-value {
         font-family: 'Outfit', sans-serif;
-        font-size: 1.8rem;
+        font-size: 1.45rem;
         font-weight: 700;
         color: #e8e8ef;
     }
@@ -171,13 +192,13 @@ st.markdown("""
         color: #e8e8ef;
         padding-bottom: 8px;
         border-bottom: 1px solid #1e1e30;
-        margin: 24px 0 16px 0;
+        margin: 18px 0 10px 0;
     }
 
     .explain-box {
         background: rgba(91, 127, 255, 0.06);
         border-left: 3px solid #5b7fff;
-        padding: 14px 18px;
+        padding: 10px 14px;
         border-radius: 0 8px 8px 0;
         margin: 10px 0;
         font-size: 0.88rem;
@@ -188,7 +209,7 @@ st.markdown("""
     .explain-box-warn {
         background: rgba(255, 179, 71, 0.06);
         border-left: 3px solid #ffb347;
-        padding: 14px 18px;
+        padding: 10px 14px;
         border-radius: 0 8px 8px 0;
         margin: 10px 0;
         font-size: 0.88rem;
@@ -199,7 +220,7 @@ st.markdown("""
     .explain-box-purple {
         background: rgba(168, 85, 247, 0.06);
         border-left: 3px solid #a855f7;
-        padding: 14px 18px;
+        padding: 10px 14px;
         border-radius: 0 8px 8px 0;
         margin: 10px 0;
         font-size: 0.88rem;
@@ -646,13 +667,11 @@ def main():
     with st.sidebar:
         st.markdown('<div class="main-header">QuantEngine v2</div>', unsafe_allow_html=True)
         st.markdown('<div class="sub-header">production-grade strategy lab</div>', unsafe_allow_html=True)
-        st.markdown("---")
 
         mode = st.radio(
             "Mode",
             ["Single Stock", "Cross-Sectional", "Market News", "Finance Glossary"],
-            horizontal=True,
-            key="w_mode",
+            horizontal=True, key="w_mode", label_visibility="collapsed",
         )
 
         news_cat_options = ["India Equities & Indices", "All Categories"] + [
@@ -830,7 +849,6 @@ def main():
                     label_visibility="collapsed", key="w_period",
                 )
 
-            st.markdown("---")
             st.markdown("##### Strategy Parameters")
 
             col_a, col_b = st.columns(2)
@@ -859,7 +877,6 @@ def main():
                 help=FACTOR_TOOLTIPS["volume"],
             )
 
-            st.markdown("---")
             with st.expander("Risk Management", expanded=False):
                 use_vol_sizing = st.toggle(
                     "Vol-Targeted Sizing", value=True, key="w_use_vol_sizing",
@@ -946,7 +963,6 @@ def main():
                     help="Runs block-bootstrap Sharpe confidence intervals and permutation tests for alpha.",
                 )
 
-            st.markdown("---")
             with st.expander("Strategy Preset (JSON)"):
                 uploaded_preset = st.file_uploader("Load Preset JSON", type=["json"], key="preset_upload")
                 if uploaded_preset is not None:
@@ -1029,31 +1045,34 @@ def main():
                     use_container_width=True,
                 )
 
-            st.markdown("---")
             run_btn = st.button("Run Strategy", use_container_width=True, type="primary")
-            if st.button("Refresh Market Data", use_container_width=True):
-                fetch_data.clear()
-                fetch_multi.clear()
-                fetch_ticker_news.clear()
-                fetch_category_news.clear()
-                st.success("Market data cache cleared. Run strategy to fetch fresh prices.")
-            starter_choice = st.selectbox(
-                "Starter Template",
-                options=list(STARTER_PRESETS.keys()),
-                key="w_starter_choice",
-            )
-            if st.button("Load Starter Template", use_container_width=True):
-                _apply_starter_preset(starter_choice)
+            with st.expander("Templates & Data", expanded=False):
+                if st.button("Refresh Market Data", use_container_width=True):
+                    fetch_data.clear()
+                    fetch_multi.clear()
+                    fetch_ticker_news.clear()
+                    fetch_category_news.clear()
+                    st.success("Market data cache cleared. Run strategy to fetch fresh prices.")
+                starter_choice = st.selectbox(
+                    "Starter Template",
+                    options=list(STARTER_PRESETS.keys()),
+                    key="w_starter_choice",
+                )
+                if st.button("Load Starter Template", use_container_width=True):
+                    _apply_starter_preset(starter_choice)
 
     # ── MAIN AREA ──
-    st.markdown('<div class="main-header">Quantitative Strategy Engine v2</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">NSE Equity · Multi-Factor · Regime-Aware · Walk-Forward Validated</div>', unsafe_allow_html=True)
-    print_friendly = st.toggle(
-        "Print-Friendly Summary",
-        value=False,
-        key="w_print_friendly",
-        help="Hide sidebar navigation and controls for a clean, print-ready summary layout.",
-    )
+    header_col, print_col = st.columns([4, 1], vertical_alignment="center")
+    with header_col:
+        st.markdown('<div class="main-header">Quantitative Strategy Engine v2</div>', unsafe_allow_html=True)
+        st.markdown('<div class="sub-header">NSE Equity · Multi-Factor · Regime-Aware · Walk-Forward Validated</div>', unsafe_allow_html=True)
+    with print_col:
+        print_friendly = st.toggle(
+            "Print-Friendly Summary",
+            value=False,
+            key="w_print_friendly",
+            help="Hide sidebar navigation and controls for a clean, print-ready summary layout.",
+        )
     if print_friendly:
         st.markdown(get_print_friendly_css(True), unsafe_allow_html=True)
 
@@ -1084,7 +1103,6 @@ def main():
     mode_has_results = has_single_res if mode == "Single Stock" else has_cs_res
 
     if not run_btn and not mode_has_results:
-        st.markdown("###")
         st.markdown('<div class="section-title">Quick-Start Templates</div>', unsafe_allow_html=True)
         scols = st.columns(len(STARTER_PRESETS))
         for idx, (preset_name, preset_cfg) in enumerate(STARTER_PRESETS.items()):
@@ -1096,9 +1114,8 @@ def main():
                     f"MA {preset_cfg['ma_fast']}/{preset_cfg['ma_slow']}"
                 )
 
-        st.markdown("###")
-        st.markdown("""<div class="explain-box-purple">
-            <strong>What's New in v2:</strong><br>
+        with st.expander("What's New in v2", expanded=False):
+            st.markdown("""<div class="explain-box-purple">
             1. <strong>Walk-Forward Validation</strong> — No more overfitting. Rolling OOS testing across multiple folds.<br>
             2. <strong>Vol-Targeted Sizing</strong> — Position size scales with realized volatility to maintain consistent risk.<br>
             3. <strong>Regime Detection</strong> — Bull/bear/neutral trend classification + volatility regime.<br>
@@ -1107,18 +1124,17 @@ def main():
             6. <strong>Execution Cost Model</strong> — Market impact scales with ADV (Almgren-Chriss square-root).<br>
             7. <strong>Market News & Sector Feed</strong> — Live categorized market and ticker headlines.
         </div>""", unsafe_allow_html=True)
-        st.markdown("###")
-        st.markdown('<div class="section-title">Available Universe</div>', unsafe_allow_html=True)
-        univ_df = pd.DataFrame([
-            {
-                "Ticker": tick.replace(".NS", ""),
-                "Company": name,
-                "Sector": STOCK_SECTORS.get(tick, "Other"),
-                "Symbol": tick,
-            }
-            for tick, name in STOCK_UNIVERSE.items()
-        ])
-        st.dataframe(univ_df, use_container_width=True, hide_index=True)
+        with st.expander(f"Available Universe ({len(STOCK_UNIVERSE)} stocks)", expanded=False):
+            univ_df = pd.DataFrame([
+                {
+                    "Ticker": tick.replace(".NS", ""),
+                    "Company": name,
+                    "Sector": STOCK_SECTORS.get(tick, "Other"),
+                    "Symbol": tick,
+                }
+                for tick, name in STOCK_UNIVERSE.items()
+            ])
+            st.dataframe(univ_df, use_container_width=True, hide_index=True)
         return
 
     one_shot_preset = st.session_state.pop("loaded_preset_v2", None) if run_btn else None

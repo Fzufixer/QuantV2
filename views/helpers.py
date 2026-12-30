@@ -32,7 +32,8 @@ def render_metric_card(label: str, value: str, css_class: str = "") -> str:
     """Render a styled metric card fragment for Streamlit markdown containers."""
     safe_label = escape(label)
     safe_value = escape(value)
-    css_class = "metric-negative" if str(value).strip().startswith(("-", "\u2212")) else "metric-positive" if str(value).strip().startswith("+") else css_class; safe_class = escape(css_class, quote=True)
+    css_class = "metric-negative" if str(value).strip().startswith(("-", "\u2212")) else "metric-positive" if str(value).strip().startswith("+") else css_class
+    safe_class = escape(css_class, quote=True)
     return f"""
         <div class="metric-card">
             <div class="metric-label">{safe_label}</div>

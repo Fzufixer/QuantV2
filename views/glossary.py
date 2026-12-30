@@ -413,7 +413,7 @@ def handle_finance_glossary_mode(
         st.download_button(
             "Download Glossary CSV",
             data=build_glossary_csv(),
-            file_name="quantengine_finance_glossary.csv",
+            file_name=safe_filename("quantengine_finance_glossary.csv"),
               mime="text/csv",
         )
         for entry in filtered:

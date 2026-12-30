@@ -854,12 +854,12 @@ def main():
             col_a, col_b = st.columns(2)
             with col_a:
                 ma_fast = st.number_input(
-                    "Fast MA", min_value=5, max_value=50, value=20, step=5, key="w_ma_fast",
+                    "Fast MA", min_value=5, max_value=50, value=20, step=5, key="w_ma_fast", help="Allowed range 5-50 (step 5). Must stay strictly smaller than Slow MA.",
                     help="Shorter moving average window for trend responsiveness.",
                 )
             with col_b:
                 ma_slow = st.number_input(
-                    "Slow MA", min_value=20, max_value=200, value=50, step=10, key="w_ma_slow",
+                    "Slow MA", min_value=20, max_value=200, value=50, step=10, key="w_ma_slow", help="Allowed range 20-200 (step 10). Must stay strictly larger than Fast MA.",
                     help="Longer moving average baseline; must stay strictly larger than Fast MA.",
                 )
 

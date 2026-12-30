@@ -3,12 +3,14 @@
 
 """Beginner-friendly finance, trading, and quantitative terminology guide."""
 
+import re
+from html import escape
 from typing import Dict, List
 
 import pandas as pd
 import streamlit as st
 
-from views.helpers import render_metric_card
+from views.helpers import render_metric_card, safe_filename
 
 GLOSSARY_CATEGORIES: List[str] = [
     "All Topics",
@@ -328,6 +330,16 @@ GLOSSARY_ENTRIES: List[Dict[str, str]] = [
 ]
 
 
+def highlight_glossary_match(text: str, query: str) -> str:
+    """Safely highlight case-insensitive query matches in glossary text using <mark>."""
+    safe_text = escape(text)
+    cleaned = query.strip()
+    if not cleaned:
+        return safe_text
+    pattern = re.compile(re.escape(escape(cleaned)), re.IGNORECASE)
+    return pattern.sub(lambda m: f"<mark>{m.group(0)}</mark>", safe_text)
+
+
 def handle_finance_glossary_mode(
     search_query: str = "",
     selected_category: str = "All Topics",
@@ -400,19 +412,26 @@ def handle_finance_glossary_mode(
 
     for entry in filtered:
         with st.container(border=True):
-            st.markdown(f"**{entry['term']}**  ")
-            st.caption(f"Topic: {entry['category']}")
-            st.write(entry["plain_meaning"])
             st.markdown(
-                f"- **Formula / Rule of Thumb:** {entry['formula_or_range']}\n"
-                f"- **In QuantEngine v2:** {entry['in_quantengine']}\n"
-                f"- **Example:** {entry['example']}"
+                f"**{highlight_glossary_match(entry['term'], inline_query)}**  ",
+                unsafe_allow_html=True,
+            )
+            st.caption(f"Topic: {entry['category']}")
+            st.markdown(
+                highlight_glossary_match(entry["plain_meaning"], inline_query),
+                unsafe_allow_html=True,
+            )
+            st.markdown(
+                f"- **Formula / Rule of Thumb:** {highlight_glossary_match(entry['formula_or_range'], inline_query)}\n"
+                f"- **In QuantEngine v2:** {highlight_glossary_match(entry['in_quantengine'], inline_query)}\n"
+                f"- **Example:** {highlight_glossary_match(entry['example'], inline_query)}",
+                unsafe_allow_html=True,
             )
 
     export_df = pd.DataFrame(filtered)
     st.download_button(
         "Download Glossary CSV",
         data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name="quantengine_finance_glossary.csv",
+        file_name=safe_filename("quantengine_finance_glossary.csv"),
         mime="text/csv",
     )

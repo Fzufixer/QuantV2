@@ -5,6 +5,7 @@
 
 import re
 from datetime import datetime, timezone
+from html import escape
 from typing import List, Optional
 
 import pandas as pd
@@ -16,7 +17,7 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import empty_filter_guidance, render_metric_card
+from views.helpers import render_metric_card, safe_external_url, safe_filename
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",
@@ -76,9 +77,20 @@ def render_news_cards(
                 if summary:
                     st.write(summary)
             with link_col:
-                url = item.get("link", "")
-                if url:
-                    st.link_button("Read", url, use_container_width=True)
+                raw_link = item.get("link", "")
+                safe_url = safe_external_url(raw_link)
+                if safe_url:
+                    safe_href = escape(safe_url, quote=True)
+                    st.markdown(
+                        f'<a href="{safe_href}" target="_blank" rel="noopener noreferrer" '
+                        'style="display:block; text-align:center; padding:0.45rem 0.75rem; '
+                        'border:1px solid #5b7fff; border-radius:0.5rem; color:#e8e8ef; '
+                        'background:rgba(91,127,255,0.12); text-decoration:none; '
+                        'font-size:0.9rem; font-weight:500;">Read</a>',
+                        unsafe_allow_html=True,
+                    )
+                elif raw_link:
+                    st.caption("Link unavailable")
 
     export_rows = [
         {
@@ -88,7 +100,7 @@ def render_news_cards(
             "publisher": a.get("publisher", ""),
             "published_at": a.get("published_at", ""),
             "source_ticker": a.get("source_ticker", ""),
-            "link": a.get("link", ""),
+            "link": safe_external_url(a.get("link", "")),
             "summary": a.get("summary", ""),
         }
         for a in articles
@@ -97,9 +109,25 @@ def render_news_cards(
     st.download_button(
         "Download News Feed CSV",
         data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=csv_filename,
+        file_name=safe_filename(csv_filename, default="quantengine_market_news.csv"),
         mime="text/csv",
     )
+
+
+DEFAULT_NEWS_FILTERS = {
+    "w_news_category": "India Equities & Indices",
+    "w_news_category_pills": "India Equities & Indices",
+    "w_news_recency": "All",
+    "w_news_tickers": "",
+    "w_news_keyword": "",
+    "w_news_limit": 20,
+}
+
+
+def reset_news_filters() -> None:
+    """Restore Market News search text and filter selections to defaults."""
+    for key, default_val in DEFAULT_NEWS_FILTERS.items():
+        st.session_state[key] = default_val
 
 
 def _on_news_pills_change() -> None:
@@ -124,14 +152,24 @@ def handle_market_news_mode(
     if "w_news_category_pills" not in st.session_state or st.session_state["w_news_category_pills"] != category:
         st.session_state["w_news_category_pills"] = category if category in cat_options else cat_options[0]
 
-    selected_pill = st.radio(
-        "Category Quick Switch",
-        options=cat_options,
-        horizontal=True,
-        key="w_news_category_pills",
-        on_change=_on_news_pills_change,
-        label_visibility="collapsed",
-    )
+    pill_col, reset_col = st.columns([5, 1])
+    with pill_col:
+        selected_pill = st.radio(
+            "Category Quick Switch",
+            options=cat_options,
+            horizontal=True,
+            key="w_news_category_pills",
+            on_change=_on_news_pills_change,
+            label_visibility="collapsed",
+        )
+    with reset_col:
+        st.button(
+            "Reset Filters",
+            key="w_news_reset_filters",
+            on_click=reset_news_filters,
+            use_container_width=True,
+            help="Restore default news category, recency, ticker, and keyword filters.",
+        )
     category = selected_pill
 
     if category == "All Categories":
@@ -214,17 +252,5 @@ def handle_market_news_mode(
     with m3:
         st.markdown(render_metric_card("Latest Headline", latest_ts, "metric-neutral"), unsafe_allow_html=True)
 
-    active_news_filters: List[str] = []
-    if kw:
-        active_news_filters.append("keyword filter")
-    if custom_tickers:
-        active_news_filters.append("custom ticker filter")
-    if recency in ("Last 24h", "Last 7d"):
-        active_news_filters.append("recency window")
-
     st.markdown("###")
-    render_news_cards(
-        articles,
-        empty_message=empty_filter_guidance(active_news_filters, item_label="articles"),
-        csv_filename="quantengine_market_news.csv",
-    )
+    render_news_cards(articles, csv_filename="quantengine_market_news.csv")

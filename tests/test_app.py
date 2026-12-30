@@ -194,6 +194,63 @@ def test_streamlit_app_single_stock_run_mocked():
         rolling = pd.DataFrame(res["factor_corr"]["rolling"])
         assert_csv_download(downloads, f"{symbol}_rolling_factor_correlations.csv", rolling.to_csv(index_label="date"))
 
+        copy_buttons = [b for b in at.button if b.key == "w_copy_run_summary"]
+        assert copy_buttons
+        copy_buttons[0].click().run(timeout=20)
+        assert not at.exception
+        assert any("Run summary copied" in s.value for s in at.success)
+
+
+def test_build_run_summary_text_handles_full_and_missing_metrics():
+    from views.single_stock import build_run_summary_text
+
+    full = build_run_summary_text(
+        ticker="RELIANCE.NS",
+        metrics={
+            "Total Return (%)": 24.5,
+            "CAGR (%)": 11.2,
+            "Sharpe Ratio": 1.35,
+            "Max Drawdown (%)": -8.4,
+            "Sortino Ratio": 1.8,
+            "Calmar Ratio": 1.33,
+            "Ann. Volatility (%)": 16.0,
+            "Tail Ratio": 1.2,
+            "Beta": 0.75,
+            "Alpha (ann.)": 4.5,
+            "Information Ratio": 0.65,
+            "Tracking Error (%)": 9.1,
+        },
+        run_context={
+            "period": "5y",
+            "ma_fast": 20,
+            "ma_slow": 50,
+            "execution_timing": "next_open",
+            "cost_bps": 15,
+        },
+        total_costs=1250.0,
+        initial_capital=100_000.0,
+    )
+    assert "RELIANCE.NS" in full
+    assert "+24.5%" in full
+    assert "Sharpe: 1.35" in full
+    assert "Beta: 0.75" in full
+    assert "Cost Drag: 1.25%" in full
+
+    minimal = build_run_summary_text(ticker="TCS.NS", metrics={}, run_context=None)
+    assert "TCS.NS" in minimal
+    assert "Total Return: N/A%" in minimal
+    assert "Sharpe: N/A" in minimal
+
+
+def test_build_copy_summary_script_escapes_html_breakout():
+    from views.single_stock import build_copy_summary_script
+
+    script = build_copy_summary_script('</script><b>&"x"</b>')
+    assert "</script><b>" not in script
+    assert chr(92) + "u003c/script" + chr(92) + "u003e" in script
+    assert chr(92) + "u0026" in script
+    assert script.count("</script>") == 1
+
 
 def test_streamlit_app_cross_sectional_run_mocked():
     app_path = Path(__file__).resolve().parent.parent / "app.py"
@@ -229,6 +286,43 @@ def test_streamlit_app_cross_sectional_run_mocked():
         assert "avg_exposure_pct" in res["port_bt"]
         episodes = compute_top_drawdowns(res["port_bt"]["equity"], top_k=5)
         assert_csv_download(downloads, "portfolio_top_drawdowns.csv", episodes.to_csv(index=False))
+
+        sector_boxes = [sb for sb in at.selectbox if sb.key == "w_universe_sector_filter"]
+        assert sector_boxes
+        assert sector_boxes[0].value == "All Sectors"
+        non_all_options = [opt for opt in sector_boxes[0].options if opt != "All Sectors"]
+        assert non_all_options
+        sector_boxes[0].set_value(non_all_options[0]).run(timeout=20)
+        assert not at.exception
+        sector_boxes[0].set_value("All Sectors").run(timeout=20)
+        assert not at.exception
+
+
+def test_universe_sector_filter_handles_selection_and_missing_values():
+    from views.cross_sectional import filter_universe_by_sector, get_universe_sector_options
+
+    df = pd.DataFrame(
+        {
+            "rank": [1, 2, 3, 4],
+            "name": ["TCS", "Reliance", "UnknownCo", "HDFC Bank"],
+            "sector": ["IT", "Energy", None, ""],
+        }
+    )
+    options = get_universe_sector_options(df)
+    assert options == ["All Sectors", "Energy", "IT", "Other"]
+
+    it_only = filter_universe_by_sector(df, "IT")
+    assert list(it_only["name"]) == ["TCS"]
+
+    other_only = filter_universe_by_sector(df, "Other")
+    assert list(other_only["name"]) == ["UnknownCo", "HDFC Bank"]
+
+    all_rows = filter_universe_by_sector(df, "All Sectors")
+    assert len(all_rows) == 4
+
+    no_sector_col = pd.DataFrame({"rank": [1], "name": ["TCS"]})
+    assert get_universe_sector_options(no_sector_col) == ["All Sectors"]
+    assert len(filter_universe_by_sector(no_sector_col, "IT")) == 1
 
 
 def test_preset_round_trip_and_guards_and_cache_refresh():
@@ -345,6 +439,27 @@ def test_market_news_mode_renders_with_mocked_yfinance():
         assert not at.exception
         assert not at.error
         assert any("IT exporters gain" in m.value for m in at.markdown)
+
+        # Resetting when already at defaults causes no error
+        reset_btns = [b for b in at.button if b.key == "w_news_reset_filters"]
+        assert reset_btns
+        reset_btns[0].click().run(timeout=20)
+        assert not at.exception
+
+        # Apply filters, then reset in one click
+        at.sidebar.selectbox(key="w_news_recency").set_value("Last 24h")
+        at.sidebar.text_input(key="w_news_tickers").set_value("RELIANCE")
+        at.sidebar.text_input(key="w_news_keyword").set_value("cloud").run(timeout=20)
+        assert at.sidebar.text_input(key="w_news_keyword").value == "cloud"
+
+        reset_btns = [b for b in at.button if b.key == "w_news_reset_filters"]
+        reset_btns[0].click().run(timeout=20)
+        assert not at.exception
+        assert at.sidebar.selectbox(key="w_news_category").value == "India Equities & Indices"
+        assert at.sidebar.selectbox(key="w_news_recency").value == "All"
+        assert at.sidebar.text_input(key="w_news_tickers").value == ""
+        assert at.sidebar.text_input(key="w_news_keyword").value == ""
+        assert at.sidebar.slider(key="w_news_limit").value == 20
 
 
 def test_starter_presets_and_per_mode_state_persistence():
@@ -469,8 +584,26 @@ def test_finance_glossary_mode_renders_and_filters():
 
     at.text_input(key="w_glossary_search_main").set_value("Expected Shortfall").run(timeout=20)
     assert not at.exception
-    assert any("CVaR (Conditional VaR / Expected Shortfall)" in m.value for m in at.markdown)
+    assert any("CVaR (Conditional VaR / <mark>Expected Shortfall</mark>)" in m.value for m in at.markdown)
     assert not any("MACD Histogram" in m.value for m in at.markdown)
+
+
+def test_highlight_glossary_match_preserves_case_and_escapes_html():
+    from views.glossary import highlight_glossary_match
+
+    # Empty or whitespace query leaves text escaped and unhighlighted
+    assert highlight_glossary_match("Sharpe Ratio", "   ") == "Sharpe Ratio"
+
+    # Case-insensitive match preserves original casing
+    highlighted = highlight_glossary_match("Sharpe Ratio & Sortino", "sharpe")
+    assert highlighted == "<mark>Sharpe</mark> Ratio &amp; Sortino"
+
+    # Regex metacharacters and HTML payloads are safely escaped
+    special = highlight_glossary_match("Formula (A + B) < 10", "(a + b)")
+    assert special == "Formula <mark>(A + B)</mark> &lt; 10"
+    xss = highlight_glossary_match("Test <script>alert(1)</script>", "<script>")
+    assert "<script>" not in xss
+    assert "<mark>&lt;script&gt;</mark>" in xss
 
 
 def test_holdings_correlation_plot_and_wf_sidebar_controls():
@@ -632,4 +765,24 @@ def test_query_param_ticker_roundtrip_and_invalid_fallback():
     default_ticker = list(app.STOCK_UNIVERSE.keys())[0]
     assert at_bad.sidebar.selectbox(key="w_selected_ticker").value == default_ticker
 
+
+def test_single_stock_run_shows_clear_error_on_empty_price_history():
+    app_path = Path(__file__).resolve().parent.parent / "app.py"
+    with patch("views.single_stock.fetch_data", return_value=pd.DataFrame()):
+        at = AppTest.from_file(str(app_path))
+        at.run(timeout=20)
+        run_buttons = [b for b in at.sidebar.button if b.label == "Run Strategy"]
+        assert run_buttons
+        run_buttons[0].click().run(timeout=20)
+        assert not at.exception
+        assert any("Could not fetch data" in err.value for err in at.error)
+
+
+def test_ui_declutter_layout_markers():
+    source = (Path(__file__).resolve().parent.parent / "app.py").read_text(encoding="utf-8")
+    assert 'st.markdown("###")' not in source
+    assert 'with st.expander("Templates & Data", expanded=False):' in source
+    assert "with st.expander(\"What's New in v2\", expanded=False):" in source
+    assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
+    assert ".block-container { padding-top: 2.25rem;" in source
 

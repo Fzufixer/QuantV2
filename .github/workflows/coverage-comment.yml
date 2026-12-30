@@ -22,7 +22,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Download coverage artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: test-reports-python-3.11
           path: coverage-artifact
@@ -31,7 +31,7 @@ jobs:
       # The artifact comes from pull request code, so it is parsed with a
       # plain text search only and never executed or XML parsed.
       - name: Upsert coverage comment
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const fs = require('fs');

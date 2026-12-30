@@ -67,7 +67,7 @@ jobs:
         run: |
           python scripts/automation4.py "${{ matrix.check }}" --output report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: automation4-${{ matrix.check }}
           path: report.md

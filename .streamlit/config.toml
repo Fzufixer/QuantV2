@@ -5,3 +5,21 @@ backgroundColor = "#0a0a0f"
 secondaryBackgroundColor = "#12121a"
 textColor = "#e8e8ef"
 font = "sans serif"
+
+[server]
+# Avoid auto-launching a browser in servers/containers; use --server.headless=false locally if desired.
+headless = true
+# Reject cross-origin HTTP and WebSocket requests (enabling XSRF alone does not enforce CORS).
+enableCORS = true
+# Require XSRF tokens on state-changing HTTP endpoints alongside CORS protection.
+enableXsrfProtection = true
+# Cap file_uploader payloads at 1 MB; strategy preset JSON files are only a few kilobytes.
+maxUploadSize = 1
+# Bound WebSocket messages to 20 MB (down from the 200 MB default) to reduce memory abuse risk.
+maxMessageSize = 20
+# Disable per-message WebSocket compression to lower CPU overhead and CRIME/BREACH-style risk.
+enableWebsocketCompression = false
+
+[browser]
+# Disable Streamlit telemetry reporting by default for privacy-conscious deployments.
+gatherUsageStats = false

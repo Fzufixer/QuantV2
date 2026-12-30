@@ -42,7 +42,7 @@ from quant_engine import (
 )
 from views.helpers import (
     FACTOR_TOOLTIPS,
-    count_active_holdings,
+    count_active_holdings,    empty_filter_guidance,
     render_metric_card,
     safe_filename,
     short_window_warning,
@@ -453,7 +453,7 @@ def _render_cross_sectional_results(
                     use_container_width=True,
                 )
         else:
-            st.info("No positive weights generated under current constraints.")
+            st.info(empty_filter_guidance())
 
     with cs_tabs[1]:
         port_bt = res.get("port_bt")

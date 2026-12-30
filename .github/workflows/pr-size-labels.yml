@@ -21,7 +21,7 @@ jobs:
     steps:
       # Metadata only. Pull request code is never checked out or executed.
       - name: Apply size label
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const pr = context.payload.pull_request;

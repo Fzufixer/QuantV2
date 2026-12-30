@@ -86,7 +86,7 @@ def get_print_friendly_css(enabled: bool) -> str:
             color: #111827 !important;
             break-inside: avoid;
         }
-        .metric-label {
+        .main-header,.sub-header,h1,h2,h3,h4,p,label{color:#0f172a!important} [data-testid="stTabs"] button{color:#0f172a!important;background:#fff!important} .stButton>button,[data-testid="stDownloadButton"]>button{color:#0f172a!important;background:#fff!important;border:1px solid #94a3b8!important} [data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important} [data-testid="stPlotlyChart"]{background:#fff!important} .js-plotly-plot text{fill:#0f172a!important} .metric-label {
             color: #374151 !important;
         }
         .metric-value {

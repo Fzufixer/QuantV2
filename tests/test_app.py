@@ -801,5 +801,5 @@ def test_ui_declutter_layout_markers():
     assert 'with st.expander("Templates & Data", expanded=False):' in source
     assert "with st.expander(\"What's New in v2\", expanded=False):" in source
     assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
-    assert ".block-container { padding-top: 2.25rem;" in source
+    assert ".block-container { padding-top: 4.5rem;" in source
 

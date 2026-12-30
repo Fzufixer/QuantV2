@@ -114,6 +114,22 @@ def render_news_cards(
     )
 
 
+DEFAULT_NEWS_FILTERS = {
+    "w_news_category": "India Equities & Indices",
+    "w_news_category_pills": "India Equities & Indices",
+    "w_news_recency": "All",
+    "w_news_tickers": "",
+    "w_news_keyword": "",
+    "w_news_limit": 20,
+}
+
+
+def reset_news_filters() -> None:
+    """Restore Market News search text and filter selections to defaults."""
+    for key, default_val in DEFAULT_NEWS_FILTERS.items():
+        st.session_state[key] = default_val
+
+
 def _on_news_pills_change() -> None:
     chosen = st.session_state.get("w_news_category_pills")
     if chosen:
@@ -136,14 +152,24 @@ def handle_market_news_mode(
     if "w_news_category_pills" not in st.session_state or st.session_state["w_news_category_pills"] != category:
         st.session_state["w_news_category_pills"] = category if category in cat_options else cat_options[0]
 
-    selected_pill = st.radio(
-        "Category Quick Switch",
-        options=cat_options,
-        horizontal=True,
-        key="w_news_category_pills",
-        on_change=_on_news_pills_change,
-        label_visibility="collapsed",
-    )
+    pill_col, reset_col = st.columns([5, 1])
+    with pill_col:
+        selected_pill = st.radio(
+            "Category Quick Switch",
+            options=cat_options,
+            horizontal=True,
+            key="w_news_category_pills",
+            on_change=_on_news_pills_change,
+            label_visibility="collapsed",
+        )
+    with reset_col:
+        st.button(
+            "Reset Filters",
+            key="w_news_reset_filters",
+            on_click=reset_news_filters,
+            use_container_width=True,
+            help="Restore default news category, recency, ticker, and keyword filters.",
+        )
     category = selected_pill
 
     if category == "All Categories":

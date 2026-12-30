@@ -159,7 +159,7 @@ Pre-configured 20-stock NSE large-cap universe covering Energy, IT, Financials, 
 | HINDUNILVR.NS | Hindustan Unilever | FMCG |
 | KOTAKBANK.NS | KOTAK Mahindra Bank | Financials |
 | MARUTI.NS | Maruti Suzuki | Autos |
-| TATAMOTORS.NS | Tata Motors | Autos |
+| TMPV.NS | Tata Motors | Autos |
 | TATASTEEL.NS | Tata Steel | Metals |
 | AXISBANK.NS | Axis Bank | Financials |
 | BAJFINANCE.NS | Bajaj Finance | Financials |

@@ -28,6 +28,7 @@ from data_layer import (
     fetch_category_news,
     fetch_data,
     fetch_ticker_news,
+    validate_ohlcv_bars,
 )
 from quant_engine import (
     BENCHMARK_TICKER,
@@ -132,7 +133,16 @@ def handle_single_stock_mode(
             raw_df = fetch_data(selected_ticker, period, start_date=start_date_str, end_date=end_date_str)
 
         if raw_df.empty:
-            st.error("Could not fetch data. Check your internet connection or try another ticker.")
+            validation_error = raw_df.attrs.get("validation_error")
+            if validation_error:
+                st.warning(validation_error)
+            else:
+                st.error("Could not fetch data. Check your internet connection or try another ticker.")
+            return False
+
+        validation_error = validate_ohlcv_bars(raw_df, selected_ticker)
+        if validation_error:
+            st.warning(validation_error)
             return False
 
         with st.spinner("Computing features, regime & signals..."):
@@ -154,7 +164,10 @@ def handle_single_stock_mode(
             bench_series = None
             if benchmark_choice == "Nifty 50 (^NSEI)":
                 nifty_df = fetch_data(BENCHMARK_TICKER, period, start_date=start_date_str, end_date=end_date_str)
-                if not nifty_df.empty:
+                bench_err = nifty_df.attrs.get("validation_error")
+                if bench_err:
+                    st.warning(f"Benchmark data skipped: {bench_err}")
+                elif not nifty_df.empty:
                     common_idx = bt_result["equity"].index.intersection(nifty_df.index)
                     if len(common_idx) > 10:
                         bench_series = nifty_df.loc[common_idx, "Close"].copy()

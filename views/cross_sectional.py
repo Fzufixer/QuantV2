@@ -42,7 +42,8 @@ from quant_engine import (
 )
 from views.helpers import (
     FACTOR_TOOLTIPS,
-    count_active_holdings,    empty_filter_guidance,
+    count_active_holdings,
+    empty_filter_guidance,
     render_metric_card,
     safe_filename,
     short_window_warning,

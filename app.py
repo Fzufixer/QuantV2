@@ -73,7 +73,7 @@ st.markdown("""
         --border: #1e1e30;
     }
 
-        .stApp { font-family: 'Outfit', sans-serif; }
+        .stApp { font-family: 'Outfit', sans-serif; } .main-header{line-height:1.15!important;padding-top:.25rem!important;overflow-wrap:break-word} .sub-header{margin-top:4px!important;line-height:1.5!important} .metric-card{overflow:visible!important;white-space:normal!important;word-break:break-word!important} .metric-value,[data-testid="stMetricValue"]{white-space:normal!important;overflow-wrap:anywhere!important} .stButton>button{white-space:normal!important;height:auto!important;min-height:2.5rem!important} [data-testid="stToggle"]{margin-top:.5rem!important} [data-testid="stNumberInput"]{min-width:0!important} [data-testid="stNumberInput"] input{padding-right:2.25rem!important} [data-testid="stSliderTickBarMin"],[data-testid="stSliderTickBarMax"]{opacity:1!important} @media (prefers-color-scheme: light){.metric-card{background:#111827!important;color:#e5e7eb!important;border-color:#1f2937!important}} @media (max-width:900px){.main-header{font-size:1.55rem!important}.sub-header{font-size:.72rem!important}[data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 45%!important;min-width:45%!important}[data-testid="stSidebar"]{min-width:260px!important;max-width:85vw!important}.block-container{padding-left:1rem!important;padding-right:1rem!important}}
         /* Decluttered layout: tighter rhythm, sticky primary action, calmer chrome */
         .block-container { padding-top: 3.75rem; padding-bottom: 2rem; max-width: 1560px; }
         [data-testid="stVerticalBlock"] { gap: 0.75rem; }
@@ -854,13 +854,13 @@ def main():
             col_a, col_b = st.columns(2)
             with col_a:
                 ma_fast = st.number_input(
-                    "Fast MA", min_value=5, max_value=50, value=20, step=5, key="w_ma_fast", help="Allowed range 5-50 (step 5). Must stay strictly smaller than Slow MA.",
-                    help="Shorter moving average window for trend responsiveness.",
+                    "Fast MA", min_value=5, max_value=50, value=20, step=5, key="w_ma_fast", help="Shorter moving average window. Allowed range 5-50 (step 5); must stay strictly smaller than Slow MA.",
+                     
                 )
             with col_b:
                 ma_slow = st.number_input(
-                    "Slow MA", min_value=20, max_value=200, value=50, step=10, key="w_ma_slow", help="Allowed range 20-200 (step 10). Must stay strictly larger than Fast MA.",
-                    help="Longer moving average baseline; must stay strictly larger than Fast MA.",
+                    "Slow MA", min_value=20, max_value=200, value=50, step=10, key="w_ma_slow", help="Longer moving average baseline. Allowed range 20-200 (step 10); must stay strictly larger than Fast MA.",
+                     
                 )
 
             st.markdown("###### Factor Weights")

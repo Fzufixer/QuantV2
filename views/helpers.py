@@ -312,3 +312,25 @@ def safe_filename(
     if not candidate:
         return "export"[:max_length]
     return candidate
+
+
+
+def empty_filter_guidance(active_filters=None, item_label="stocks"):
+    """Return guidance for an empty filtered result set."""
+    filters = [
+        str(value).strip()
+        for value in (active_filters or [])
+        if value is not None and str(value).strip()
+    ]
+    if not filters:
+        return (
+            f"No {item_label} matched the current filters. "
+            "Try relaxing or clearing a filter, widening the date range, "
+            "or resetting the filters to see results again."
+        )
+    return (
+        f"No {item_label} matched the current filters "
+        f"({', '.join(filters)}). "
+        f"Try relaxing the {filters[0]} first, "
+        "or clear the filters to see results again."
+    )

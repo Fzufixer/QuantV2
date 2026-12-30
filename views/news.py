@@ -17,7 +17,12 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import (    empty_filter_guidance,    render_metric_card,    safe_external_url,    safe_filename,)
+from views.helpers import (
+    empty_filter_guidance,
+    render_metric_card,
+    safe_external_url,
+    safe_filename,
+)
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",

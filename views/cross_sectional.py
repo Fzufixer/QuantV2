@@ -18,7 +18,15 @@ from charts import (
     plot_rolling_ic,
     plot_rolling_risk,
 )
-from data_layer import fetch_data, fetch_multi
+from data_layer import (
+    fetch_data,
+    fetch_multi,
+    fetch_multi_with_issues,
+    validate_ohlcv_bars,
+)
+from data_layer import (
+    fetch_multi as _default_fetch_multi,
+)
 from quant_engine import (
     BENCHMARK_TICKER,
     STOCK_SECTORS,
@@ -116,12 +124,31 @@ def handle_cross_sectional_mode(
             return False
 
         with st.spinner("Fetching data for entire universe..."):
-            universe_data = fetch_multi(
-                cs_universe_tickers, period,
-                start_date=start_date_str, end_date=end_date_str,
-            )
+            if fetch_multi is _default_fetch_multi:
+                universe_data, validation_issues = fetch_multi_with_issues(
+                    cs_universe_tickers, period,
+                    start_date=start_date_str, end_date=end_date_str,
+                )
+            else:
+                universe_data = fetch_multi(
+                    cs_universe_tickers, period,
+                    start_date=start_date_str, end_date=end_date_str,
+                )
+                validation_issues = {}
 
-        skipped_tickers = [t for t in cs_universe_tickers if t not in universe_data]
+        valid_universe: dict[str, pd.DataFrame] = {}
+        for ticker, frame in universe_data.items():
+            err = validate_ohlcv_bars(frame, ticker)
+            if err is not None:
+                validation_issues[ticker] = err
+                continue
+            valid_universe[ticker] = frame
+        universe_data = valid_universe
+
+        for msg in validation_issues.values():
+            st.warning(msg)
+
+        skipped_tickers = [t for t in cs_universe_tickers if t not in universe_data and t not in validation_issues]
         if not universe_data:
             st.error("Could not fetch data for any stocks.")
             return False
@@ -439,7 +466,10 @@ def _render_cross_sectional_results(
                 start_date=res.get("start_date"),
                 end_date=res.get("end_date"),
             )
-            if not nifty_df.empty:
+            bench_err = nifty_df.attrs.get("validation_error")
+            if bench_err:
+                st.warning(f"Benchmark data skipped: {bench_err}")
+            elif not nifty_df.empty:
                 common_idx = port_bt["equity"].index.intersection(nifty_df.index)
                 if len(common_idx) > 10:
                     nifty_slice = nifty_df.loc[common_idx, "Close"].copy()

@@ -277,6 +277,43 @@ def test_streamlit_app_cross_sectional_run_mocked():
         episodes = compute_top_drawdowns(res["port_bt"]["equity"], top_k=5)
         assert_csv_download(downloads, "portfolio_top_drawdowns.csv", episodes.to_csv(index=False))
 
+        sector_boxes = [sb for sb in at.selectbox if sb.key == "w_universe_sector_filter"]
+        assert sector_boxes
+        assert sector_boxes[0].value == "All Sectors"
+        non_all_options = [opt for opt in sector_boxes[0].options if opt != "All Sectors"]
+        assert non_all_options
+        sector_boxes[0].set_value(non_all_options[0]).run(timeout=20)
+        assert not at.exception
+        sector_boxes[0].set_value("All Sectors").run(timeout=20)
+        assert not at.exception
+
+
+def test_universe_sector_filter_handles_selection_and_missing_values():
+    from views.cross_sectional import filter_universe_by_sector, get_universe_sector_options
+
+    df = pd.DataFrame(
+        {
+            "rank": [1, 2, 3, 4],
+            "name": ["TCS", "Reliance", "UnknownCo", "HDFC Bank"],
+            "sector": ["IT", "Energy", None, ""],
+        }
+    )
+    options = get_universe_sector_options(df)
+    assert options == ["All Sectors", "Energy", "IT", "Other"]
+
+    it_only = filter_universe_by_sector(df, "IT")
+    assert list(it_only["name"]) == ["TCS"]
+
+    other_only = filter_universe_by_sector(df, "Other")
+    assert list(other_only["name"]) == ["UnknownCo", "HDFC Bank"]
+
+    all_rows = filter_universe_by_sector(df, "All Sectors")
+    assert len(all_rows) == 4
+
+    no_sector_col = pd.DataFrame({"rank": [1], "name": ["TCS"]})
+    assert get_universe_sector_options(no_sector_col) == ["All Sectors"]
+    assert len(filter_universe_by_sector(no_sector_col, "IT")) == 1
+
 
 def test_preset_round_trip_and_guards_and_cache_refresh():
     preset = {

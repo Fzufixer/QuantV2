@@ -75,7 +75,7 @@ st.markdown("""
 
         .stApp { font-family: 'Outfit', sans-serif; }
         /* Decluttered layout: tighter rhythm, sticky primary action, calmer chrome */
-        .block-container { padding-top: 2.25rem; padding-bottom: 2rem; max-width: 1560px; }
+        .block-container { padding-top: 4.5rem; padding-bottom: 2rem; max-width: 1560px; }
         [data-testid="stVerticalBlock"] { gap: 0.75rem; }
         [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.6rem; }
         [data-testid="stSidebar"] .main-header { font-size: 1.45rem; white-space: nowrap; }
@@ -88,7 +88,7 @@ st.markdown("""
         [data-testid="stSidebar"] button[kind="primary"] { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
         button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
         @media (max-width: 768px) {
-            .block-container { padding: 1.25rem 1rem 1.5rem; }
+            .block-container { padding: 4rem 1rem 1.5rem; }
             .main-header { font-size: 1.35rem; }
             .metric-card { padding: 12px; }
         }

@@ -16,7 +16,7 @@ jobs:
     steps:
       # Issue text is data only. Nothing from the issue is executed.
       - name: Auto label and suggest possible duplicates
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const issue = context.payload.issue;

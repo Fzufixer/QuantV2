@@ -24,7 +24,7 @@ The live application is hosted on Streamlit Community Cloud at [quantv2.streamli
 
 ## Start Contributing
 
-New here? Start with the [collaborator guide](docs/collaborator_guide.md), then browse [good first issues](https://github.com/UjanGanguli/QuantV2/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted issues](https://github.com/UjanGanguli/QuantV2/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). Comment on one issue with your plan and wait for a maintainer to confirm the claim before you begin. The [contributing guide](CONTRIBUTING.md) covers setup, tests and pull request expectations, and [AUTHORS.md](AUTHORS.md) records contributor credits.
+New here? Start with the [collaborator guide](docs/collaborator_guide.md), then browse [good first issues](https://github.com/UjanGanguli/QuantV2/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) or [help wanted issues](https://github.com/UjanGanguli/QuantV2/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22). Comment on one issue with your plan and wait for a maintainer to confirm the claim before you begin. The [contributing guide](CONTRIBUTING.md) covers setup, tests, and pull request expectations, and [AUTHORS.md](AUTHORS.md) records contributor credits.
 
 ## How QuantEngine v2 Works
 
@@ -170,8 +170,27 @@ Pre-configured 20-stock NSE large-cap universe covering Energy, IT, Financials, 
 ## Deployment, Releases, and Packaging
 
 1. Streamlit Cloud Deployment: QuantEngine v2 runs as an interactive Streamlit application deployed at [quantv2.streamlit.app](https://quantv2.streamlit.app/).
-2. GitHub Releases: Releases are tagged on GitHub for stable version history.
-3. Application Workflow: As an application dashboard rather than a library, running via Streamlit Cloud or local virtual environment is the primary execution path.
+2. Server Defaults and Reverse Proxy: See [docs/deployment.md](docs/deployment.md) for the pinned `.streamlit/config.toml` defaults, secrets handling, and self-hosted reverse-proxy requirements (TLS, WebSocket upgrades, security headers, and embedding controls). Because `server.headless = true` is pinned, local `streamlit run app.py` runs do not auto-open a browser tab; open http://localhost:8501 or pass `--server.headless=false`.
+3. GitHub Releases: Releases are tagged on GitHub for stable version history.
+4. Application Workflow: As an application dashboard rather than a library, running via Streamlit Cloud or local virtual environment is the primary execution path.
+
+### Docker
+
+Build and run QuantEngine v2 in a container (runs as non-root UID `1000` on port `8501`):
+
+```bash
+docker build -t quantv2 .
+docker run --rm -p 8501:8501 quantv2
+```
+
+Open http://localhost:8501 once the container starts. The image includes a health check against `/_stcore/health`.
+
+Platform port settings:
+
+- **Hugging Face Spaces:** Choose the Docker SDK and set `app_port: 8501` in the Space `README.md` YAML frontmatter.
+- **Render:** Create a Docker Web Service and set `PORT=8501` (or configure the service port to `8501`).
+- **Fly.io:** Set `internal_port = 8501` under `[http_service]` in `fly.toml`.
+- **Google Cloud Run:** Deploy with `--port 8501`.
 
 ## Project Structure
 

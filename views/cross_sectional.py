@@ -18,7 +18,15 @@ from charts import (
     plot_rolling_ic,
     plot_rolling_risk,
 )
-from data_layer import fetch_data, fetch_multi
+from data_layer import (
+    fetch_data,
+    fetch_multi,
+    fetch_multi_with_issues,
+    validate_ohlcv_bars,
+)
+from data_layer import (
+    fetch_multi as _default_fetch_multi,
+)
 from quant_engine import (
     BENCHMARK_TICKER,
     STOCK_SECTORS,
@@ -32,7 +40,32 @@ from quant_engine import (
     run_long_short_backtest,
     run_portfolio_backtest,
 )
-from views.helpers import FACTOR_TOOLTIPS, count_active_holdings, render_metric_card, short_window_warning
+from views.helpers import (
+    FACTOR_TOOLTIPS,
+    count_active_holdings,
+    render_metric_card,
+    safe_filename,
+    short_window_warning,
+)
+
+
+def get_universe_sector_options(rank_df: pd.DataFrame) -> list[str]:
+    """Build sorted sector filter options from universe table rows, including 'All Sectors'."""
+    if rank_df.empty or "sector" not in rank_df.columns:
+        return ["All Sectors"]
+    sectors = {
+        str(val).strip() or "Other"
+        for val in rank_df["sector"].fillna("Other").tolist()
+    }
+    return ["All Sectors"] + sorted(sectors)
+
+
+def filter_universe_by_sector(rank_df: pd.DataFrame, selected_sector: str) -> pd.DataFrame:
+    """Return universe rows matching selected_sector, or all rows when 'All Sectors' is chosen."""
+    if not selected_sector or selected_sector == "All Sectors" or "sector" not in rank_df.columns:
+        return rank_df
+    normalized = rank_df["sector"].fillna("Other").astype(str).str.strip().replace("", "Other")
+    return rank_df[normalized == selected_sector].copy()
 
 
 def handle_cross_sectional_mode(
@@ -91,12 +124,31 @@ def handle_cross_sectional_mode(
             return False
 
         with st.spinner("Fetching data for entire universe..."):
-            universe_data = fetch_multi(
-                cs_universe_tickers, period,
-                start_date=start_date_str, end_date=end_date_str,
-            )
+            if fetch_multi is _default_fetch_multi:
+                universe_data, validation_issues = fetch_multi_with_issues(
+                    cs_universe_tickers, period,
+                    start_date=start_date_str, end_date=end_date_str,
+                )
+            else:
+                universe_data = fetch_multi(
+                    cs_universe_tickers, period,
+                    start_date=start_date_str, end_date=end_date_str,
+                )
+                validation_issues = {}
 
-        skipped_tickers = [t for t in cs_universe_tickers if t not in universe_data]
+        valid_universe: dict[str, pd.DataFrame] = {}
+        for ticker, frame in universe_data.items():
+            err = validate_ohlcv_bars(frame, ticker)
+            if err is not None:
+                validation_issues[ticker] = err
+                continue
+            valid_universe[ticker] = frame
+        universe_data = valid_universe
+
+        for msg in validation_issues.values():
+            st.warning(msg)
+
+        skipped_tickers = [t for t in cs_universe_tickers if t not in universe_data and t not in validation_issues]
         if not universe_data:
             st.error("Could not fetch data for any stocks.")
             return False
@@ -279,13 +331,21 @@ def _render_cross_sectional_results(
             by your chosen method.
         </div>""", unsafe_allow_html=True)
 
-        display_df = rank_df[[
-            "rank", "name", "price", "signal_strength", "signal",
+        sector_options = get_universe_sector_options(rank_df)
+        chosen_sector = st.selectbox(
+            "Filter by Sector",
+            options=sector_options,
+            key="w_universe_sector_filter",
+        )
+        filtered_rank_df = filter_universe_by_sector(rank_df, chosen_sector)
+
+        display_df = filtered_rank_df[[
+            "rank", "name", "sector", "price", "signal_strength", "signal",
             "RSI", "volatility", "regime", "vol_regime", "ma_spread",
             "rolling_sharpe", "return_20d",
         ]].copy()
         display_df.columns = [
-            "Rank", "Name", "Price (₹)", "Signal Score", "Signal",
+            "Rank", "Name", "Sector", "Price (₹)", "Signal Score", "Signal",
             "RSI", "Vol (%)", "Trend Regime", "Vol Regime", "MA Spread (%)",
             "Rolling Sharpe", "20d Return (%)",
         ]
@@ -312,7 +372,7 @@ def _render_cross_sectional_results(
         st.download_button(
             "Download Universe Rankings CSV",
             data=display_df.to_csv(index=False).encode("utf-8"),
-            file_name="universe_rankings.csv",
+            file_name=safe_filename("universe_rankings.csv"),
             mime="text/csv",
         )
 
@@ -352,7 +412,7 @@ def _render_cross_sectional_results(
                 st.download_button(
                     "Download Portfolio Allocation CSV",
                     data=weight_df.to_csv(index=False).encode("utf-8"),
-                    file_name="portfolio_allocation.csv",
+                    file_name=safe_filename("portfolio_allocation.csv"),
                     mime="text/csv",
                 )
                 sector_df = (
@@ -406,7 +466,10 @@ def _render_cross_sectional_results(
                 start_date=res.get("start_date"),
                 end_date=res.get("end_date"),
             )
-            if not nifty_df.empty:
+            bench_err = nifty_df.attrs.get("validation_error")
+            if bench_err:
+                st.warning(f"Benchmark data skipped: {bench_err}")
+            elif not nifty_df.empty:
                 common_idx = port_bt["equity"].index.intersection(nifty_df.index)
                 if len(common_idx) > 10:
                     nifty_slice = nifty_df.loc[common_idx, "Close"].copy()
@@ -497,7 +560,7 @@ def _render_cross_sectional_results(
                 st.download_button(
                     "Download Portfolio Top Drawdowns CSV",
                     data=port_dd_episodes.to_csv(index=False).encode("utf-8"),
-                    file_name="portfolio_top_drawdowns.csv",
+                    file_name=safe_filename("portfolio_top_drawdowns.csv"),
                     mime="text/csv",
                 )
             port_eq_export = pd.DataFrame({
@@ -508,7 +571,7 @@ def _render_cross_sectional_results(
             st.download_button(
                 "Export Portfolio Equity Curve (CSV)",
                 data=port_eq_export.to_csv().encode("utf-8"),
-                file_name="portfolio_equity_curve.csv",
+                file_name=safe_filename("portfolio_equity_curve.csv"),
                 mime="text/csv",
             )
             if port_bt.get("rebalance_log"):
@@ -518,7 +581,7 @@ def _render_cross_sectional_results(
                     st.download_button(
                         "Export Portfolio Rebalance Log (CSV)",
                         data=port_rebal_df.to_csv(index=False).encode("utf-8"),
-                        file_name="portfolio_rebalance_log.csv",
+                        file_name=safe_filename("portfolio_rebalance_log.csv"),
                         mime="text/csv",
                     )
         else:
@@ -650,7 +713,7 @@ def _render_cross_sectional_results(
                 st.download_button(
                     "Download Rebalance Log CSV",
                     data=rebal_df.to_csv(index=False).encode("utf-8"),
-                    file_name="long_short_rebalance_log.csv",
+                    file_name=safe_filename("long_short_rebalance_log.csv"),
                     mime="text/csv",
                 )
         elif ls_result and "error" in ls_result:

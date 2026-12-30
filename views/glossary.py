@@ -408,30 +408,64 @@ def handle_finance_glossary_mode(
     st.markdown("###")
     if not filtered:
         st.info("No matching finance terms found. Try clearing your search filter or switching to All Topics.")
-        return
+    else:
 
-    for entry in filtered:
-        with st.container(border=True):
-            st.markdown(
-                f"**{highlight_glossary_match(entry['term'], inline_query)}**  ",
-                unsafe_allow_html=True,
-            )
-            st.caption(f"Topic: {entry['category']}")
-            st.markdown(
-                highlight_glossary_match(entry["plain_meaning"], inline_query),
-                unsafe_allow_html=True,
-            )
-            st.markdown(
-                f"- **Formula / Rule of Thumb:** {highlight_glossary_match(entry['formula_or_range'], inline_query)}\n"
-                f"- **In QuantEngine v2:** {highlight_glossary_match(entry['in_quantengine'], inline_query)}\n"
-                f"- **Example:** {highlight_glossary_match(entry['example'], inline_query)}",
-                unsafe_allow_html=True,
+        st.download_button(
+            "Download Glossary CSV",
+            data=build_glossary_csv(),
+            file_name=safe_filename("quantengine_finance_glossary.csv"),
+              mime="text/csv",
+        )
+        for entry in filtered:
+            with st.container(border=True):
+                st.markdown(
+                    f"**{highlight_glossary_match(entry['term'], inline_query)}**  ",
+                    unsafe_allow_html=True,
+                )
+                st.caption(f"Topic: {entry['category']}")
+                st.markdown(
+                    highlight_glossary_match(entry["plain_meaning"], inline_query),
+                    unsafe_allow_html=True,
+                )
+                st.markdown(
+                    f"- **Formula / Rule of Thumb:** {highlight_glossary_match(entry['formula_or_range'], inline_query)}\n"
+                    f"- **In QuantEngine v2:** {highlight_glossary_match(entry['in_quantengine'], inline_query)}\n"
+                    f"- **Example:** {highlight_glossary_match(entry['example'], inline_query)}",
+                    unsafe_allow_html=True,
             )
 
-    export_df = pd.DataFrame(filtered)
-    st.download_button(
-        "Download Glossary CSV",
-        data=export_df.to_csv(index=False).encode("utf-8"),
-        file_name=safe_filename("quantengine_finance_glossary.csv"),
-        mime="text/csv",
+
+
+
+def build_glossary_csv(entries: List[Dict[str, str]] | None = None) -> bytes:
+    """Serialize glossary entries as UTF-8 CSV bytes with standard quoting and one row per term."""
+    source = GLOSSARY_ENTRIES if entries is None else entries
+    seen_terms: set[str] = set()
+    unique_rows: List[Dict[str, str]] = []
+    for entry in source:
+        term = entry.get("term", "")
+        if term in seen_terms:
+            continue
+        seen_terms.add(term)
+        unique_rows.append(
+            {
+                "term": term,
+                "category": entry.get("category", ""),
+                "plain_meaning": entry.get("plain_meaning", ""),
+                "formula_or_range": entry.get("formula_or_range", ""),
+                "in_quantengine": entry.get("in_quantengine", ""),
+                "example": entry.get("example", ""),
+            }
+        )
+    export_df = pd.DataFrame(
+        unique_rows,
+        columns=[
+            "term",
+            "category",
+            "plain_meaning",
+            "formula_or_range",
+            "in_quantengine",
+            "example",
+        ],
     )
+    return export_df.to_csv(index=False).encode("utf-8")

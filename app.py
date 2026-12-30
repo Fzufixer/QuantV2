@@ -75,7 +75,7 @@ st.markdown("""
 
         .stApp { font-family: 'Outfit', sans-serif; } .main-header{line-height:1.15!important;padding-top:.25rem!important;overflow-wrap:break-word} .sub-header{margin-top:4px!important;line-height:1.5!important} .metric-card{overflow:visible!important;white-space:normal!important;word-break:break-word!important} .metric-value,[data-testid="stMetricValue"]{white-space:normal!important;overflow-wrap:anywhere!important} .stButton>button{white-space:normal!important;height:auto!important;min-height:2.5rem!important} [data-testid="stToggle"]{margin-top:.5rem!important} [data-testid="stNumberInput"]{min-width:0!important} [data-testid="stNumberInput"] input{padding-right:2.25rem!important} [data-testid="stSliderTickBarMin"],[data-testid="stSliderTickBarMax"]{opacity:1!important} @media (prefers-color-scheme: light){.metric-card{background:#111827!important;color:#e5e7eb!important;border-color:#1f2937!important}} @media (max-width:900px){.main-header{font-size:1.55rem!important}.sub-header{font-size:.72rem!important}[data-testid="stHorizontalBlock"]{flex-wrap:wrap!important}[data-testid="stHorizontalBlock"]>[data-testid="stColumn"]{flex:1 1 45%!important;min-width:45%!important}[data-testid="stSidebar"]{min-width:260px!important;max-width:85vw!important}.block-container{padding-left:1rem!important;padding-right:1rem!important}}
         /* Decluttered layout: tighter rhythm, sticky primary action, calmer chrome */
-        .block-container { padding-top: 3.75rem; padding-bottom: 2rem; max-width: 1560px; }
+        .block-container { padding-top: 4.5rem; padding-bottom: 2rem; max-width: 1560px; }
         [data-testid="stVerticalBlock"] { gap: 0.75rem; }
         [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: 0.6rem; }
         [data-testid="stSidebar"] .main-header { font-size: 1.45rem; white-space: nowrap; }
@@ -88,7 +88,7 @@ st.markdown("""
         [data-testid="stSidebar"] button[kind="primary"] { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
         button:focus-visible, input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
         @media (max-width: 768px) {
-            .block-container { padding: 1.25rem 1rem 1.5rem; }
+            .block-container { padding: 4rem 1rem 1.5rem; }
             .main-header { font-size: 1.35rem; }
             .metric-card { padding: 12px; }
         }

@@ -855,12 +855,12 @@ def main():
             with col_a:
                 ma_fast = st.number_input(
                     "Fast MA", min_value=5, max_value=50, value=20, step=5, key="w_ma_fast", help="Shorter moving average window. Allowed range 5-50 (step 5); must stay strictly smaller than Slow MA.",
-                     
+
                 )
             with col_b:
                 ma_slow = st.number_input(
                     "Slow MA", min_value=20, max_value=200, value=50, step=10, key="w_ma_slow", help="Longer moving average baseline. Allowed range 20-200 (step 10); must stay strictly larger than Fast MA.",
-                     
+
                 )
 
             st.markdown("###### Factor Weights")

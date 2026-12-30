@@ -32,7 +32,6 @@ def render_metric_card(label: str, value: str, css_class: str = "") -> str:
     """Render a styled metric card fragment for Streamlit markdown containers."""
     safe_label = escape(label)
     safe_value = escape(value)
-    css_class = "metric-negative" if str(value).strip().startswith(("-", "\u2212")) else "metric-positive" if str(value).strip().startswith("+") else css_class
     safe_class = escape(css_class, quote=True)
     return f"""
         <div class="metric-card">
@@ -87,7 +86,7 @@ def get_print_friendly_css(enabled: bool) -> str:
             color: #111827 !important;
             break-inside: avoid;
         }
-        .main-header,.sub-header,h1,h2,h3,h4,p,label{color:#0f172a!important} [data-testid="stTabs"] button{color:#0f172a!important;background:#fff!important} .stButton>button,[data-testid="stDownloadButton"]>button{color:#0f172a!important;background:#fff!important;border:1px solid #94a3b8!important} [data-testid="stHeader"],[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important} [data-testid="stPlotlyChart"]{background:#fff!important} .js-plotly-plot text{fill:#0f172a!important} .metric-label {
+        .metric-label {
             color: #374151 !important;
         }
         .metric-value {
@@ -313,3 +312,25 @@ def safe_filename(
     if not candidate:
         return "export"[:max_length]
     return candidate
+
+
+
+def empty_filter_guidance(active_filters=None, item_label="stocks"):
+    """Return guidance for an empty filtered result set."""
+    filters = [
+        str(value).strip()
+        for value in (active_filters or [])
+        if value is not None and str(value).strip()
+    ]
+    if not filters:
+        return (
+            f"No {item_label} matched the current filters. "
+            "Try relaxing or clearing a filter, widening the date range, "
+            "or resetting the filters to see results again."
+        )
+    return (
+        f"No {item_label} matched the current filters "
+        f"({', '.join(filters)}). "
+        f"Try relaxing the {filters[0]} first, "
+        "or clear the filters to see results again."
+    )

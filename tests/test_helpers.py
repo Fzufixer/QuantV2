@@ -14,6 +14,7 @@ from views.helpers import (
 MIN_TRADING_DAYS_WARNING,
   contrast_ratio,
     count_active_holdings,
+    empty_filter_guidance,
     get_print_friendly_css,
     render_accessible_image,
     render_metric_card,
@@ -160,3 +161,33 @@ def test_count_active_holdings_excludes_zero_and_handles_empty():
     assert count_active_holdings({"RELIANCE.NS": 0.0, "TCS.NS": 0}) == 0
     assert count_active_holdings({"RELIANCE.NS": 0.6, "TCS.NS": 0.4, "INFY.NS": 0.0}) == 2
     assert count_active_holdings({"RELIANCE.NS": 1.0}) == 1
+
+
+def test_empty_filter_guidance_general_and_specific():
+    general = empty_filter_guidance()
+    assert "No stocks matched" in general
+    assert "relaxing or clearing" in general
+    assert "date range" in general
+
+    specific = empty_filter_guidance(["Quality Gate", "  ", "date range"])
+    assert "Quality Gate, date range" in specific
+    assert "Quality Gate first" in specific
+
+    articles = empty_filter_guidance(["keyword filter", "recency window"], item_label="articles")
+    assert "No articles matched" in articles
+    assert "keyword filter, recency window" in articles
+    assert "keyword filter first" in articles
+
+    blank_filters = empty_filter_guidance(["", "   "])
+    assert blank_filters == general
+
+
+def test_render_news_cards_shows_empty_filter_guidance(monkeypatch):
+    from views import news
+
+    messages: list[str] = []
+    monkeypatch.setattr(news.st, "info", lambda msg: messages.append(msg))
+    guidance = empty_filter_guidance(["keyword filter", "custom ticker filter"], item_label="articles")
+    news.render_news_cards([], empty_message=guidance)
+    assert messages == [guidance]
+    assert "keyword filter first" in messages[0]

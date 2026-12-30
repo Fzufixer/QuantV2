@@ -17,7 +17,12 @@ from data_layer import (
     fetch_ticker_news,
 )
 from quant_engine import STOCK_UNIVERSE, normalize_nse_ticker
-from views.helpers import render_metric_card, safe_external_url, safe_filename
+from views.helpers import (
+    empty_filter_guidance,
+    render_metric_card,
+    safe_external_url,
+    safe_filename,
+)
 
 _POSITIVE_TERMS = {
     "rally", "rallies", "surge", "surges", "gain", "gains", "beat", "beats",
@@ -50,7 +55,7 @@ def _format_source_label(source_ticker: str) -> str:
 
 def render_news_cards(
     articles: List[dict],
-    empty_message: str = "No recent market news articles matched your filters.",
+    empty_message: str = empty_filter_guidance(item_label="articles"),
     csv_filename: str = "market_news.csv",
 ) -> None:
     """Render normalized market news items with safe external links and CSV export."""

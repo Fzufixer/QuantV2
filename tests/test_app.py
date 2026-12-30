@@ -588,6 +588,23 @@ def test_finance_glossary_mode_renders_and_filters():
     assert not any("MACD Histogram" in m.value for m in at.markdown)
 
 
+def test_glossary_csv_export_contains_all_entries_and_quotes_commas():
+    import csv
+    import io
+
+    from views.glossary import GLOSSARY_ENTRIES, build_glossary_csv
+
+    csv_text = build_glossary_csv().decode("utf-8")
+    rows = list(csv.DictReader(io.StringIO(csv_text)))
+
+    expected_terms = [e["term"] for e in GLOSSARY_ENTRIES]
+    assert [r["term"] for r in rows] == expected_terms
+    assert len(rows) == len(set(expected_terms))
+
+    # Commas inside definitions remain intact as single fields
+    turnover_row = next(r for r in rows if r["term"] == "Turnover")
+    assert "," in turnover_row["plain_meaning"]
+    assert turnover_row["plain_meaning"] == GLOSSARY_ENTRIES[0]["plain_meaning"]
 def test_highlight_glossary_match_preserves_case_and_escapes_html():
     from views.glossary import highlight_glossary_match
 
@@ -784,5 +801,5 @@ def test_ui_declutter_layout_markers():
     assert 'with st.expander("Templates & Data", expanded=False):' in source
     assert "with st.expander(\"What's New in v2\", expanded=False):" in source
     assert "Available Universe ({len(STOCK_UNIVERSE)} stocks)" in source
-    assert ".block-container { padding-top: 2.25rem;" in source
+    assert ".block-container { padding-top: 4.5rem;" in source
 

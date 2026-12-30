@@ -3,9 +3,12 @@
 
 """Single-Stock analysis workflow and results dashboard view."""
 
+import json
+
 import numpy as np
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 
 from charts import (
     plot_candlestick_with_signals,
@@ -49,6 +52,68 @@ from quant_engine import (
 )
 from views.helpers import FACTOR_TOOLTIPS, render_metric_card, safe_filename, short_window_warning
 from views.news import render_news_cards
+
+
+def build_run_summary_text(
+    ticker: str,
+    metrics: dict | None,
+    run_context: dict | None = None,
+    total_costs: float | None = None,
+    initial_capital: float | None = None,
+) -> str:
+    """Build a plain-text run summary from displayed run details and headline metrics."""
+    ctx = run_context or {}
+    m = metrics or {}
+    label = STOCK_UNIVERSE.get(ticker, ticker) or "Unknown Ticker"
+    window_lbl = (
+        f"{ctx['start_date']} to {ctx['end_date']}"
+        if ctx.get("start_date") and ctx.get("end_date")
+        else str(ctx.get("period", "N/A"))
+    )
+
+    def _fmt(key: str, fmt: str) -> str:
+        val = m.get(key)
+        if val is None:
+            return "N/A"
+        try:
+            return format(float(val), fmt)
+        except (TypeError, ValueError):
+            return "N/A"
+
+    lines = [
+        f"QuantEngine v2 Run Summary: {label} ({ticker})",
+        (
+            f"Window: {window_lbl} | MA {ctx.get('ma_fast', 'N/A')}/{ctx.get('ma_slow', 'N/A')} | "
+            f"Exec: {ctx.get('execution_timing', 'N/A')} | Cost: {ctx.get('cost_bps', 'N/A')} bps"
+        ),
+        (
+            f"Total Return: {_fmt('Total Return (%)', '+.1f')}% | "
+            f"CAGR: {_fmt('CAGR (%)', '+.1f')}% | "
+            f"Sharpe: {_fmt('Sharpe Ratio', '.2f')} | "
+            f"Max Drawdown: {_fmt('Max Drawdown (%)', '.1f')}%"
+        ),
+        (
+            f"Sortino: {_fmt('Sortino Ratio', '.2f')} | "
+            f"Calmar: {_fmt('Calmar Ratio', '.2f')} | "
+            f"Ann. Vol: {_fmt('Ann. Volatility (%)', '.1f')}% | "
+            f"Tail Ratio: {_fmt('Tail Ratio', '.2f')}"
+        ),
+    ]
+    if "Beta" in m:
+        lines.append(
+            f"Beta: {_fmt('Beta', '.2f')} | "
+            f"Alpha (ann.): {_fmt('Alpha (ann.)', '+.2f')}% | "
+            f"Info Ratio: {_fmt('Information Ratio', '.2f')} | "
+            f"Track. Error: {_fmt('Tracking Error (%)', '.1f')}%"
+        )
+    if total_costs is not None:
+        cost_drag = (
+            f"{(total_costs / initial_capital * 100):.2f}%"
+            if initial_capital and initial_capital > 0
+            else "N/A"
+        )
+        lines.append(f"Total Costs: Rs. {total_costs:,.0f} | Cost Drag: {cost_drag}")
+    return "\n".join(lines)
 
 
 def handle_single_stock_mode(
@@ -346,7 +411,7 @@ def _render_single_stock_results(
     with dd_dur2:
         st.markdown(render_metric_card("Avg DD Days", f"{metrics.get('Avg Drawdown Days', 0):.1f}", "metric-neutral"), unsafe_allow_html=True)
 
-    bcol1, bcol2, _ = st.columns([1, 1, 2])
+    bcol1, bcol2, bcol3, _ = st.columns([1, 1, 1, 1])
     with bcol1:
         if st.button("Pin Current Run as Baseline"):
             st.session_state["baseline_v2"] = {
@@ -358,6 +423,21 @@ def _render_single_stock_results(
     with bcol2:
         if "baseline_v2" in st.session_state and st.button("Clear Baseline"):
             del st.session_state["baseline_v2"]
+    with bcol3:
+        if st.button("Copy Run Summary", key="w_copy_run_summary"):
+            summary_text = build_run_summary_text(
+                ticker=ticker,
+                metrics=metrics,
+                run_context=ctx,
+                total_costs=bt.get("total_costs"),
+                initial_capital=config.initial_capital,
+            )
+            payload = json.dumps(summary_text)
+            components.html(
+                f"<script>if (navigator.clipboard) {{ navigator.clipboard.writeText({payload}).catch(() => {{}}); }}</script>",
+                height=0,
+            )
+            st.success("Run summary copied to clipboard.")
 
     baseline = st.session_state.get("baseline_v2")
     if baseline is not None:
